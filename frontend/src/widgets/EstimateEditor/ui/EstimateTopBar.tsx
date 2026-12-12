@@ -1,0 +1,109 @@
+import { estimateApi } from "../../../api/estimateApi"
+
+interface EstimateTopBarProps {
+  projectId: string
+  projectName: string
+  projectStatus: "draft" | "in_progress"
+  isInWork: boolean
+  onBack: () => void
+  onStatusChange: (nextStatus: "draft" | "in_progress") => void
+  onOpenProgress: () => void
+}
+
+export function EstimateTopBar({
+  projectId,
+  projectName,
+  projectStatus,
+  isInWork,
+  onBack,
+  onStatusChange,
+  onOpenProgress
+}: EstimateTopBarProps) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
+      <button
+        onClick={onBack}
+        style={{
+          padding: "8px 14px",
+          fontSize: 14,
+          cursor: "pointer",
+          borderRadius: 6,
+          border: "1px solid #cbd5e1",
+          backgroundColor: "#f8fafc"
+        }}
+      >
+        ← Назад к списку проектов
+      </button>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "5px 10px",
+            borderRadius: 6,
+            border: "1px solid #cbd5e1",
+            backgroundColor: isInWork ? "#fef3c7" : "#f8fafc"
+          }}
+        >
+          <span style={{ fontSize: 13, fontWeight: 600, color: "#334155" }}>Статус:</span>
+          <select
+            value={projectStatus}
+            onChange={(e) => onStatusChange(e.target.value as "draft" | "in_progress")}
+            style={{
+              padding: "4px 8px",
+              fontSize: 13,
+              fontWeight: 600,
+              borderRadius: 4,
+              border: "1px solid #cbd5e1",
+              backgroundColor: "#fff",
+              cursor: "pointer"
+            }}
+          >
+            <option value="draft">📝 В разработке</option>
+            <option value="in_progress">🚧 В работе</option>
+          </select>
+        </div>
+
+        <button
+          disabled={!isInWork}
+          onClick={onOpenProgress}
+          title={
+            isInWork
+              ? "Открыть учёт выполнения работ"
+              : "Переведите смету в статус «В работе», чтобы фиксировать прогресс"
+          }
+          style={{
+            padding: "8px 16px",
+            fontSize: 14,
+            fontWeight: 600,
+            color: "#fff",
+            backgroundColor: isInWork ? "#2563eb" : "#94a3b8",
+            border: "none",
+            borderRadius: 6,
+            cursor: isInWork ? "pointer" : "not-allowed"
+          }}
+        >
+          📊 Прогресс выполнения работ
+        </button>
+
+        <a
+          href={estimateApi.getExportUrl(projectId)}
+          download={projectName}
+          style={{
+            padding: "8px 16px",
+            fontSize: 14,
+            fontWeight: 600,
+            color: "#fff",
+            backgroundColor: "#16a34a",
+            borderRadius: 6,
+            textDecoration: "none"
+          }}
+        >
+          ⬇ Скачать смету (.xlsx)
+        </a>
+      </div>
+    </div>
+  )
+}

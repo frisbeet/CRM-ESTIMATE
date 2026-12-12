@@ -1,0 +1,267 @@
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { estimateApi } from "../../../api/estimateApi"
+import type { Contractor, Item, Project } from "../../../types/estimate"
+import { calculateTotals } from "../../../utils/estimateCalculations"
+import { SectionCard } from "./SectionCard"
+import { CatalogPickerModal } from "../../../features/catalog-picker/ui/CatalogPickerModal"
+import { ContractorCreateModal } from "../../../entities/contractor/ui/ContractorCreateModal"
+import { ProjectProgressView } from "../../../features/progress-tracking/ui/ProjectProgressView"
+import { useEstimateTree } from "../model/useEstimateTree"
+import { useEstimateOperations } from "../model/useEstimateOperations"
+import { EstimateTopBar } from "./EstimateTopBar"
+import { EstimateSummaryHeader } from "./EstimateSummaryHeader"
+
+interface EstimateEditorViewProps {
+  project: Project
+  onProjectChange: React.Dispatch<React.SetStateAction<Project | null>>
+  onBack: () => void
+}
+
+export function EstimateEditorView({
+  project,
+  onProjectChange,
+  onBack
+}: EstimateEditorViewProps) {
+  const [error, setError] = useState<string | null>(null)
+  const [lockNotice, setLockNotice] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [typeFilter, setTypeFilter] = useState("ALL")
+  const [activeTab, setActiveTab] = useState<"estimate" | "progress">("estimate")
+  const [contractors, setContractors] = useState<Contractor[]>([])
+  const [contractorModalState, setContractorModalState] = useState<{
+    isOpen: boolean
+    targetItem?: Item | null
+    editingContractor?: Contractor | null
+  }>({ isOpen: false })
+
+  const sections = project.sections || []
+  const projectStatus = project.status || "draft"
+  const isInWork = projectStatus === "in_progress"
+
+  const tree = useEstimateTree(sections)
+  const ops = useEstimateOperations({
+    project,
+    onProjectChange,
+    setExpandedWorkIds: tree.setExpandedWorkIds,
+    setError
+  })
+
+  const { grandCost, grandTotal, grandMargin } = useMemo(
+    () => calculateTotals(sections),
+    [sections]
+  )
+  const vatRate = project.vat_rate || 0
+  const vatAmount = useMemo(
+    () => Math.round(grandTotal * (vatRate / 100) * 100) / 100,
+    [grandTotal, vatRate]
+  )
+  const grandTotalWithVat = grandTotal + vatAmount
+
+  useEffect(() => {
+    estimateApi.getContractors().then(setContractors).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!lockNotice) return
+    const t = setTimeout(() => setLockNotice(null), 5000)
+    return () => clearTimeout(t)
+  }, [lockNotice])
+
+  const handleLockedAttempt = useCallback((msg: string) => {
+    setLockNotice(msg)
+  }, [])
+
+  const handleContractorSaved = async (saved: Contractor, isEdit: boolean) => {
+    setContractors((prev) => {
+      const filtered = isEdit ? prev.filter((c) => c.id !== saved.id) : prev
+      return [...filtered, saved].sort((a, b) => a.name.localeCompare(b.name))
+    })
+    if (!isEdit && contractorModalState.targetItem) {
+      await ops.handleItemChange({ ...contractorModalState.targetItem, contractor_id: saved.id })
+    }
+  }
+
+  if (activeTab === "progress") {
+    return (
+      <ProjectProgressView
+        project={project}
+        contractors={contractors}
+        onBackToEstimate={() => setActiveTab("estimate")}
+        onBackToProjects={onBack}
+        onProjectChange={onProjectChange}
+      />
+    )
+  }
+
+  return (
+    <div style={{ padding: 20 }}>
+      <EstimateTopBar
+        projectId={project.id}
+        projectName={project.name}
+        projectStatus={projectStatus}
+        isInWork={isInWork}
+        onBack={onBack}
+        onStatusChange={ops.handleStatusChange}
+        onOpenProgress={() => setActiveTab("progress")}
+      />
+
+      {error && (
+        <div
+          style={{
+            padding: "10px 14px",
+            marginBottom: 16,
+            backgroundColor: "#fee2e2",
+            color: "#b91c1c",
+            borderRadius: 6,
+            border: "1px solid #fecaca"
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      {lockNotice && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: 24,
+            right: 24,
+            maxWidth: 420,
+            zIndex: 2000,
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 12,
+            padding: "14px 16px",
+            backgroundColor: "#1e293b",
+            color: "#f8fafc",
+            borderRadius: 10,
+            borderLeft: "4px solid #f59e0b",
+            boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.3)",
+            fontSize: 13,
+            lineHeight: 1.45
+          }}
+        >
+          <span style={{ fontSize: 18 }}>🔒</span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 700, color: "#fbbf24", marginBottom: 2 }}>
+              Редактирование ограничено
+            </div>
+            <div>{lockNotice}</div>
+          </div>
+          <button
+            onClick={() => setLockNotice(null)}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#94a3b8",
+              cursor: "pointer",
+              fontWeight: 700,
+              fontSize: 14,
+              padding: 0
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      <EstimateSummaryHeader
+        projectName={project.name}
+        sectionsCount={sections.length}
+        isInWork={isInWork}
+        hasExpandableWorks={tree.allParentWorkIds.length > 0}
+        areAllExpanded={tree.areAllProjectWorksExpanded}
+        onToggleAllWorks={tree.handleToggleAllProjectWorks}
+        grandCost={grandCost}
+        grandMargin={grandMargin}
+        vatRate={vatRate}
+        vatAmount={vatAmount}
+        grandTotalWithVat={grandTotalWithVat}
+        onApplyGlobalMarkup={ops.handleApplyGlobalMarkup}
+        onVatChange={ops.handleVatChange}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        typeFilter={typeFilter}
+        onTypeFilterChange={setTypeFilter}
+      />
+
+      {sections.map((section, secIdx) => (
+        <SectionCard
+          key={section.id}
+          section={section}
+          sectionIndex={secIdx}
+          searchQuery={searchQuery}
+          typeFilter={typeFilter}
+          isCollapsed={!!tree.collapsedSectionIds[section.id]}
+          isDragged={ops.draggedSectionIdx === secIdx}
+          isProjectLocked={isInWork}
+          onLockedAttempt={handleLockedAttempt}
+          contractors={contractors}
+          expandedWorkIds={tree.expandedWorkIds}
+          onToggleCollapse={tree.toggleSectionCollapse}
+          onToggleExpand={tree.toggleWorkExpand}
+          onToggleAllWorks={tree.handleToggleSectionWorks}
+          onDragStart={ops.setDraggedSectionIdx}
+          onDrop={ops.handleSectionDrop}
+          onRenameSection={ops.handleRenameSection}
+          onDuplicateSection={ops.handleDuplicateSection}
+          onDeleteSection={ops.handleDeleteSection}
+          onAddItem={ops.handleAddItem}
+          onAddSubItem={ops.handleAddSubItem}
+          onDuplicateItem={ops.handleDuplicateItem}
+          onItemChange={ops.handleItemChange}
+          onDeleteItem={ops.handleDeleteItem}
+          onBatchMarkup={ops.handleBatchMarkup}
+          onBatchDelete={ops.handleBatchDelete}
+          onReorderItems={ops.handleReorderItems}
+          onSaveToCatalog={ops.handleSaveToCatalog}
+          onOpenCatalogForItem={(item) =>
+            ops.setCatalogContext({
+              sectionId: item.section_id,
+              parentWorkId: item.parent_id ? item.parent_id : item.id
+            })
+          }
+          onOpenCatalogForSection={(sectionId) =>
+            ops.setCatalogContext({ sectionId, parentWorkId: null })
+          }
+          onQuickCreateContractor={(targetItem) =>
+            setContractorModalState({ isOpen: true, targetItem, editingContractor: null })
+          }
+          onEditContractor={(contractor) =>
+            setContractorModalState({ isOpen: true, targetItem: null, editingContractor: contractor })
+          }
+          onBatchAssignContractor={ops.handleBatchAssignContractor}
+        />
+      ))}
+
+      <button
+        onClick={ops.handleAddSection}
+        style={{
+          padding: "10px 18px",
+          fontSize: 14,
+          fontWeight: 600,
+          color: "#0f172a",
+          backgroundColor: "#e2e8f0",
+          border: "1px solid #cbd5e1",
+          borderRadius: 6,
+          cursor: "pointer"
+        }}
+      >
+        + Добавить новый раздел
+      </button>
+
+      <CatalogPickerModal
+        isOpen={ops.catalogContext !== null}
+        onClose={() => ops.setCatalogContext(null)}
+        onSelect={ops.handleInsertFromCatalog}
+      />
+
+      <ContractorCreateModal
+        isOpen={contractorModalState.isOpen}
+        initialContractor={contractorModalState.editingContractor}
+        onClose={() => setContractorModalState({ isOpen: false })}
+        onSaved={handleContractorSaved}
+      />
+    </div>
+  )
+}

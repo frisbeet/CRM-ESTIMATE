@@ -1,0 +1,242 @@
+import type { Contractor } from "../../../types/estimate"
+import { formatMoney } from "../../../utils/estimateCalculations"
+
+interface ProgressStats {
+  totalCostPlan: number
+  totalCostDone: number
+  totalClientPlan: number
+  totalClientDone: number
+  overallPercent: number
+  overrunCount: number
+}
+
+interface ProgressSummaryHeaderProps {
+  projectName: string
+  stats: ProgressStats
+  contractors: Contractor[]
+  selectedContractorId: string
+  searchQuery: string
+  onContractorChange: (id: string) => void
+  onSearchChange: (q: string) => void
+  onBackToProjects: () => void
+  onBackToEstimate: () => void
+}
+
+export function ProgressSummaryHeader({
+  projectName,
+  stats,
+  contractors,
+  selectedContractorId,
+  searchQuery,
+  onContractorChange,
+  onSearchChange,
+  onBackToProjects,
+  onBackToEstimate
+}: ProgressSummaryHeaderProps) {
+  return (
+    <>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 16
+        }}
+      >
+        <div style={{ display: "flex", gap: 10 }}>
+          <button
+            onClick={onBackToProjects}
+            style={{
+              padding: "8px 14px",
+              fontSize: 14,
+              cursor: "pointer",
+              borderRadius: 6,
+              border: "1px solid #cbd5e1",
+              backgroundColor: "#f8fafc"
+            }}
+          >
+            ← К списку проектов
+          </button>
+
+          <button
+            onClick={onBackToEstimate}
+            style={{
+              padding: "8px 14px",
+              fontSize: 14,
+              fontWeight: 600,
+              color: "#1e40af",
+              cursor: "pointer",
+              borderRadius: 6,
+              border: "1px solid #bfdbfe",
+              backgroundColor: "#eff6ff"
+            }}
+          >
+            📝 Вернуться в смету
+          </button>
+        </div>
+
+        {stats.overrunCount > 0 && (
+          <div
+            style={{
+              padding: "6px 12px",
+              fontSize: 13,
+              fontWeight: 600,
+              color: "#b91c1c",
+              backgroundColor: "#fee2e2",
+              border: "1px solid #fecaca",
+              borderRadius: 6
+            }}
+          >
+            ⚠ Обнаружен перерасход по позициям: {stats.overrunCount} шт.
+          </div>
+        )}
+      </div>
+
+      <div
+        style={{
+          padding: 18,
+          marginBottom: 18,
+          backgroundColor: "#f1f5f9",
+          borderRadius: 8,
+          border: "1px solid #e2e8f0"
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: 16,
+            marginBottom: 14
+          }}
+        >
+          <div>
+            <h1 style={{ margin: "0 0 4px 0", fontSize: 22 }}>
+              📊 Выполнение работ: {projectName}
+            </h1>
+            <div style={{ fontSize: 14, color: "#475569" }}>
+              Поэтапный учёт выполнения, контроль перерасходов и закрытие позиций
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 24, textAlign: "right" }}>
+            <div>
+              <div style={{ fontSize: 12, color: "#64748b" }}>
+                Выполнено (себестоимость / бригадам):
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>
+                {formatMoney(stats.totalCostDone)}{" "}
+                <span style={{ fontSize: 13, fontWeight: 400, color: "#64748b" }}>
+                  из {formatMoney(stats.totalCostPlan)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 12, color: "#64748b" }}>
+                Закрыто для заказчика (КС-2):
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: "#16a34a" }}>
+                {formatMoney(stats.totalClientDone)}{" "}
+                <span style={{ fontSize: 13, fontWeight: 400, color: "#64748b" }}>
+                  из {formatMoney(stats.totalClientPlan)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontSize: 13,
+              fontWeight: 600,
+              marginBottom: 6,
+              color: "#1e293b"
+            }}
+          >
+            <span>Общий прогресс выполнения</span>
+            <span style={{ color: stats.overallPercent > 100 ? "#dc2626" : "#1e293b" }}>
+              {stats.overallPercent}%
+            </span>
+          </div>
+          <div
+            style={{
+              width: "100%",
+              height: 12,
+              backgroundColor: "#cbd5e1",
+              borderRadius: 999,
+              overflow: "hidden"
+            }}
+          >
+            <div
+              style={{
+                width: `${Math.min(100, stats.overallPercent)}%`,
+                height: "100%",
+                backgroundColor:
+                  stats.overallPercent > 100
+                    ? "#dc2626"
+                    : stats.overallPercent >= 100
+                    ? "#16a34a"
+                    : "#2563eb",
+                transition: "width 0.25s ease"
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 18,
+          padding: "10px 14px",
+          backgroundColor: "#fff",
+          border: "1px solid #e2e8f0",
+          borderRadius: 8
+        }}
+      >
+        <span style={{ fontSize: 14, fontWeight: 600, color: "#334155" }}>Подрядчик:</span>
+        <select
+          value={selectedContractorId}
+          onChange={(e) => onContractorChange(e.target.value)}
+          style={{
+            padding: "7px 12px",
+            fontSize: 14,
+            border: "1px solid #cbd5e1",
+            borderRadius: 6,
+            backgroundColor: "#f8fafc",
+            minWidth: 220
+          }}
+        >
+          <option value="ALL">Все подрядчики</option>
+          <option value="">— Без подрядчика —</option>
+          {contractors.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder="🔍 Поиск работы или материала..."
+          style={{
+            flex: 1,
+            padding: "7px 12px",
+            fontSize: 14,
+            border: "1px solid #cbd5e1",
+            borderRadius: 6
+          }}
+        />
+      </div>
+    </>
+  )
+}
