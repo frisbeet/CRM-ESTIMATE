@@ -23,8 +23,23 @@ type Item struct {
 	ContractorID      *uuid.UUID `json:"contractor_id"`
 	CompletedQuantity float64    `json:"completed_quantity"`
 	IsClosed          bool       `json:"is_closed"`
-	ClosedDate        *string    `json:"closed_date"` // формат YYYY-MM-DD
+	ClosedDate        *string    `json:"closed_date"`
 
+	StartDate     *string `json:"start_date"`
+	EndDate       *string `json:"end_date"`
+	DurationDays  *int    `json:"duration_days"`
+	WorkersCount  int     `json:"workers_count"`
+	ScheduleOrder *int    `json:"schedule_order"`
+	IsMilestone   bool    `json:"is_milestone"`
+}
+
+type ItemDependency struct {
+	ID             uuid.UUID `json:"id"`
+	ProjectID      uuid.UUID `json:"project_id"`
+	PredecessorID  uuid.UUID `json:"predecessor_id"`
+	SuccessorID    uuid.UUID `json:"successor_id"`
+	DependencyType string    `json:"dependency_type"` // FS, SS
+	LagDays        int       `json:"lag_days"`
 }
 
 func NewItem(

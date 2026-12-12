@@ -1,5 +1,7 @@
 import { API_URL, handleResponse } from "../../../shared/api/baseApi"
-import type { Item, ProgressEntry, Section } from "../../../types/estimate"
+import type { Project } from "../../project/model/types"
+import type { Item, ItemDependency, ProgressEntry, Section } from "../model/types"
+
 
 export const estimateSectionsAndItemsApi = {
   addSection: (projectId: string, name: string) =>
@@ -143,5 +145,55 @@ export const estimateSectionsAndItemsApi = {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_closed: isClosed, closed_date: closedDate ?? null })
-    }).then((r) => handleResponse<void>(r, "Не удалось изменить статус завершения"))
+    }).then((r) => handleResponse<void>(r, "Не удалось изменить статус завершения")),
+
+  // --- График работ (диаграмма Ганта) ---
+  updateItemSchedule: (
+    itemId: string,
+    payload: {
+      start_date?: string | null
+      end_date?: string | null
+      duration_days?: number | null
+      workers_count?: number
+      schedule_order?: number | null
+      is_milestone?: boolean
+    }
+  ) =>
+    fetch(`${API_URL}/items/${itemId}/schedule`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then((r) => handleResponse<Item>(r, "Не удалось обновить сроки работы")),
+
+  autoCalculateSchedule: (projectId: string, startDate: string) =>
+    fetch(`${API_URL}/projects/${projectId}/schedule/auto-calculate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ start_date: startDate })
+    }).then((r) => handleResponse<Project>(r, "Ошибка авторасчёта графика работ")),
+
+  listItemDependencies: (projectId: string) =>
+    fetch(`${API_URL}/projects/${projectId}/dependencies`).then((r) =>
+      handleResponse<ItemDependency[]>(r, "Ошибка загрузки связей графика")
+    ),
+
+  createItemDependency: (
+    projectId: string,
+    payload: {
+      predecessor_id: string
+      successor_id: string
+      dependency_type?: "FS" | "SS"
+      lag_days?: number
+    }
+  ) =>
+    fetch(`${API_URL}/projects/${projectId}/dependencies`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then((r) => handleResponse<ItemDependency>(r, "Не удалось создать связь между работами")),
+
+  deleteItemDependency: (depId: string) =>
+    fetch(`${API_URL}/dependencies/${depId}`, { method: "DELETE" }).then((r) =>
+      handleResponse<void>(r, "Не удалось удалить связь")
+    )
 }

@@ -6,6 +6,7 @@ import { SectionCard } from "./SectionCard"
 import { CatalogPickerModal } from "../../../features/catalog-picker/ui/CatalogPickerModal"
 import { ContractorCreateModal } from "../../../entities/contractor/ui/ContractorCreateModal"
 import { ProjectProgressView } from "../../../features/progress-tracking/ui/ProjectProgressView"
+import { GanttScheduleView } from "../../../features/gantt-schedule/ui/GanttScheduleView"
 import { useEstimateTree } from "../model/useEstimateTree"
 import { useEstimateOperations } from "../model/useEstimateOperations"
 import { EstimateTopBar } from "./EstimateTopBar"
@@ -26,7 +27,7 @@ export function EstimateEditorView({
   const [lockNotice, setLockNotice] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [typeFilter, setTypeFilter] = useState("ALL")
-  const [activeTab, setActiveTab] = useState<"estimate" | "progress">("estimate")
+  const [activeTab, setActiveTab] = useState<"estimate" | "schedule" | "progress">("estimate")
   const [contractors, setContractors] = useState<Contractor[]>([])
   const [contractorModalState, setContractorModalState] = useState<{
     isOpen: boolean
@@ -81,7 +82,20 @@ export function EstimateEditorView({
     }
   }
 
+    if (activeTab === "schedule") {
+    return (
+      <GanttScheduleView
+        project={project}
+        contractors={contractors}
+        onBackToEstimate={() => setActiveTab("estimate")}
+        onBackToProjects={onBack}
+        onProjectChange={onProjectChange}
+      />
+    )
+  }
+
   if (activeTab === "progress") {
+
     return (
       <ProjectProgressView
         project={project}
@@ -102,9 +116,10 @@ export function EstimateEditorView({
         isInWork={isInWork}
         onBack={onBack}
         onStatusChange={ops.handleStatusChange}
+        onOpenSchedule={() => setActiveTab("schedule")}
         onOpenProgress={() => setActiveTab("progress")}
       />
-
+      
       {error && (
         <div
           style={{

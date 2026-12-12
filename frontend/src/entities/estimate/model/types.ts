@@ -15,6 +15,14 @@ export interface Item {
   completed_quantity?: number
   is_closed?: boolean
   closed_date?: string | null
+
+  // Поля графика работ (диаграммы Ганта)
+  start_date?: string | null
+  end_date?: string | null
+  duration_days?: number | null
+  workers_count?: number
+  schedule_order?: number | null
+  is_milestone?: boolean
 }
 
 export interface EnrichedItem extends Item {
@@ -35,4 +43,13 @@ export interface ProgressEntry {
   work_date: string
   quantity: number
   note: string
+}
+
+export interface ItemDependency {
+  id: string
+  project_id: string
+  predecessor_id: string
+  successor_id: string
+  dependency_type: "FS" | "SS"
+  lag_days: number
 }

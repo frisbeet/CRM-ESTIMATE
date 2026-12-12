@@ -72,4 +72,10 @@ type ProjectRepository interface {
 	DeleteItemProgressEntry(ctx context.Context, entryID uuid.UUID) (uuid.UUID, float64, error)
 	SetItemClosed(ctx context.Context, itemID uuid.UUID, isClosed bool, closedDate *string) error
 	UpdateProjectStatus(ctx context.Context, projectID uuid.UUID, status string) error
+	// График работ (диаграмма Ганта)
+	UpdateItemSchedule(ctx context.Context, item *domain.Item) error
+	AutoCalculateSchedule(ctx context.Context, projectID uuid.UUID, defaultStartDate string) error
+	ListItemDependencies(ctx context.Context, projectID uuid.UUID) ([]*domain.ItemDependency, error)
+	CreateItemDependency(ctx context.Context, dep *domain.ItemDependency) error
+	DeleteItemDependency(ctx context.Context, depID uuid.UUID) error
 }

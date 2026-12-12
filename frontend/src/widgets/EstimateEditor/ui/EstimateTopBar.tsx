@@ -7,6 +7,7 @@ interface EstimateTopBarProps {
   isInWork: boolean
   onBack: () => void
   onStatusChange: (nextStatus: "draft" | "in_progress") => void
+  onOpenSchedule: () => void
   onOpenProgress: () => void
 }
 
@@ -17,6 +18,7 @@ export function EstimateTopBar({
   isInWork,
   onBack,
   onStatusChange,
+  onOpenSchedule,
   onOpenProgress
 }: EstimateTopBarProps) {
   return (
@@ -65,6 +67,23 @@ export function EstimateTopBar({
             <option value="in_progress">🚧 В работе</option>
           </select>
         </div>
+
+        <button
+          onClick={onOpenSchedule}
+          title="Открыть календарный график работ (диаграмму Ганта)"
+          style={{
+            padding: "8px 16px",
+            fontSize: 14,
+            fontWeight: 600,
+            color: "#0f172a",
+            backgroundColor: "#e0f2fe",
+            border: "1px solid #bae6fd",
+            borderRadius: 6,
+            cursor: "pointer"
+          }}
+        >
+          📅 График работ
+        </button>
 
         <button
           disabled={!isInWork}
