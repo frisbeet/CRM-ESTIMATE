@@ -106,3 +106,57 @@ export interface ActCandidate {
   available_total: number
 }
 
+export interface SupplyRequest {
+  id: string
+  project_id: string
+  item_id: string
+  supplier_name: string
+  needed_by_date?: string | null
+  ordered_qty: number
+  fact_unit_price: number
+  status: "planned" | "ordered" | "in_transit" | "delivered"
+  note: string
+  created_at: string
+}
+
+export interface SupplyDelivery {
+  id: string
+  project_id: string
+  item_id: string
+  request_id?: string | null
+  delivery_date: string
+  doc_number: string
+  supplier_name: string
+  quantity: number
+  unit_price: number
+  total_cost: number
+  note: string
+  created_at: string
+}
+
+export interface SupplyItemOverview {
+  item_id: string
+  section_id: string
+  section_name: string
+  parent_work_id: string
+  parent_work_title: string
+  work_start_date?: string | null
+  estimate_number: string
+  item_type: string
+  description: string
+  unit: string
+
+  plan_qty: number
+  plan_unit_price: number
+  plan_total_cost: number
+
+  ordered_qty: number
+  delivered_qty: number
+  delivered_cost: number
+  fact_avg_unit_price: number
+  consumed_qty: number
+  stock_balance_qty: number
+  qty_variance: number
+  budget_variance: number
+}
+

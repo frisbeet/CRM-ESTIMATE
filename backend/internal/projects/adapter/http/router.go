@@ -67,4 +67,14 @@ func (h *ProjectHandler) RegisterRoutes(router *gin.Engine) {
 	router.PUT("/acts/:actId/status", h.UpdateActStatus)
 	router.PUT("/acts/:actId/items/:actItemId", h.UpdateActItemQuantity)
 	router.DELETE("/acts/:actId/items/:actItemId", h.RemoveActItem)
+
+	// Снабжение и склад
+	router.GET("/projects/:id/supply/overview", h.GetProjectSupplyOverview)
+	router.GET("/projects/:id/supply/requests", h.ListSupplyRequests)
+	router.POST("/projects/:id/supply/requests", h.CreateSupplyRequest)
+	router.PUT("/supply/requests/:reqId/status", h.UpdateSupplyRequestStatus)
+	router.DELETE("/supply/requests/:reqId", h.DeleteSupplyRequest)
+	router.GET("/projects/:id/supply/deliveries", h.ListSupplyDeliveries)
+	router.POST("/projects/:id/supply/deliveries", h.CreateSupplyDelivery)
+	router.DELETE("/supply/deliveries/:delId", h.DeleteSupplyDelivery)
 }

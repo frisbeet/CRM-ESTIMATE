@@ -87,4 +87,14 @@ type ProjectRepository interface {
 	UpdateActItemQuantity(ctx context.Context, actID, actItemID uuid.UUID, quantity float64) (*domain.Act, error)
 	UpdateActStatus(ctx context.Context, actID uuid.UUID, status string) error
 	DeleteAct(ctx context.Context, actID uuid.UUID) error
+
+	// Снабжение и склад
+	GetProjectSupplyOverview(ctx context.Context, projectID uuid.UUID) ([]*domain.SupplyItemOverview, error)
+	ListSupplyRequests(ctx context.Context, projectID uuid.UUID) ([]*domain.SupplyRequest, error)
+	CreateSupplyRequest(ctx context.Context, req *domain.SupplyRequest) error
+	UpdateSupplyRequestStatus(ctx context.Context, reqID uuid.UUID, status string) error
+	DeleteSupplyRequest(ctx context.Context, reqID uuid.UUID) error
+	ListSupplyDeliveries(ctx context.Context, projectID uuid.UUID, itemID *uuid.UUID) ([]*domain.SupplyDelivery, error)
+	CreateSupplyDelivery(ctx context.Context, del *domain.SupplyDelivery) error
+	DeleteSupplyDelivery(ctx context.Context, delID uuid.UUID) error
 }

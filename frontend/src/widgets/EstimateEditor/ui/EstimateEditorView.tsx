@@ -12,6 +12,8 @@ import { useEstimateOperations } from "../model/useEstimateOperations"
 import { EstimateTopBar } from "./EstimateTopBar"
 import { EstimateSummaryHeader } from "./EstimateSummaryHeader"
 import { ProjectActsView } from "../../../features/acts-ks/ui/ProjectActsView"
+import { ProjectSupplyView } from "../../../features/supply-management/ui/ProjectSupplyView"
+
 
 
 interface EstimateEditorViewProps {
@@ -34,17 +36,17 @@ export function EstimateEditorView({
   const projectStatus = project.status || "draft"
   const isInWork = projectStatus === "in_progress"
 
-    const tabStorageKey = `crm_estimate_tab_${project.id}`
-  const [activeTab, setActiveTab] = useState<"estimate" | "schedule" | "progress" | "acts">(() => {
+  const tabStorageKey = `crm_estimate_tab_${project.id}`
+  const [activeTab, setActiveTab] = useState<"estimate" | "schedule" | "progress" | "acts" | "supply">(() => {
     const saved = localStorage.getItem(tabStorageKey)
-    if (saved === "schedule") return "schedule"
+    if (saved === "schedule" || saved === "supply") return saved
     if ((saved === "progress" || saved === "acts") && project.status === "in_progress") {
       return saved
     }
     return "estimate"
   })
 
-  const handleTabChange = (nextTab: "estimate" | "schedule" | "progress" | "acts") => {
+  const handleTabChange = (nextTab: "estimate" | "schedule" | "progress" | "acts" | "supply") => {
     localStorage.setItem(tabStorageKey, nextTab)
     setActiveTab(nextTab)
   }
@@ -135,6 +137,18 @@ export function EstimateEditorView({
     )
   }
 
+    if (activeTab === "supply") {
+    return (
+      <ProjectSupplyView
+        project={project}
+        onBackToEstimate={() => handleTabChange("estimate")}
+        onBackToProjects={onBack}
+        onProjectChange={onProjectChange}
+      />
+    )
+  }
+
+
 
   return (
     <div style={{ padding: 20 }}>
@@ -148,6 +162,8 @@ export function EstimateEditorView({
         onOpenSchedule={() => handleTabChange("schedule")}
         onOpenProgress={() => handleTabChange("progress")}
         onOpenActs={() => handleTabChange("acts")}
+        onOpenSupply={() => handleTabChange("supply")}
+        
       />
 
 

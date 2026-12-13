@@ -8,6 +8,7 @@ interface EstimateTopBarProps {
   onBack: () => void
   onStatusChange: (nextStatus: "draft" | "in_progress") => void
   onOpenSchedule: () => void
+  onOpenSupply: () => void
   onOpenProgress: () => void
   onOpenActs: () => void
 }
@@ -20,11 +21,20 @@ export function EstimateTopBar({
   onBack,
   onStatusChange,
   onOpenSchedule,
+  onOpenSupply,
   onOpenProgress,
   onOpenActs
 }: EstimateTopBarProps) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: 10,
+        marginBottom: 16
+      }}
+    >
       <button
         onClick={onBack}
         style={{
@@ -85,6 +95,23 @@ export function EstimateTopBar({
           }}
         >
           📅 График работ
+        </button>
+
+        <button
+          onClick={onOpenSupply}
+          title="Планирование закупок, приход материалов и контроль перерасхода"
+          style={{
+            padding: "8px 14px",
+            fontSize: 14,
+            fontWeight: 600,
+            color: "#065f46",
+            backgroundColor: "#d1fae5",
+            border: "1px solid #a7f3d0",
+            borderRadius: 6,
+            cursor: "pointer"
+          }}
+        >
+          🚚 Снабжение
         </button>
 
         <button
