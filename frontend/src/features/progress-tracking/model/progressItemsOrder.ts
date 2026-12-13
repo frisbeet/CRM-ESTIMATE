@@ -1,9 +1,29 @@
 import type { Item } from "../../../types/estimate"
 
+export type ProgressCategoryTab = "works" | "materials" | "machinery_overhead" | "all"
+
 export interface OrderedProgressItem {
   item: Item
   estimateNumber: string
   isParentWork: boolean
+  parentWorkTitle?: string
+}
+
+export function matchesProgressTab(
+  entry: OrderedProgressItem,
+  tab: ProgressCategoryTab
+): boolean {
+  if (tab === "all") return true
+
+  const t = (entry.item.type || "").toLowerCase()
+  if (tab === "works") {
+    return !entry.item.parent_id
+  }
+  if (tab === "materials") {
+    return Boolean(entry.item.parent_id) && t === "материал"
+  }
+  // Вкладка "Механизмы и накладные" (сюда же попадают прочие не-материальные ресурсы)
+  return Boolean(entry.item.parent_id) && t !== "материал"
 }
 
 export function buildOrderedProgressItems(allItems: Item[]): OrderedProgressItem[] {
@@ -18,7 +38,6 @@ export function buildOrderedProgressItems(allItems: Item[]): OrderedProgressItem
     }
   }
 
-  // 1. Считаем постоянные сметные номера (1, 1.1, 1.2, 2...) строго по порядку в смете
   const estimateNumMap = new Map<string, string>()
   works.forEach((w, wIdx) => {
     const wNum = String(wIdx + 1)
@@ -29,29 +48,28 @@ export function buildOrderedProgressItems(allItems: Item[]): OrderedProgressItem
     })
   })
 
-  // 2. Сортируем работы для отображения: если в будущем появится график работ (start_date / schedule_order),
-  // сортируем по нему, иначе — сохраняем исходный порядок сметы
   const sortedWorks = [...works].sort((a, b) => {
-    const aOrder = (a as any).schedule_order ?? null
-    const bOrder = (b as any).schedule_order ?? null
+    const aOrder = a.schedule_order ?? null
+    const bOrder = b.schedule_order ?? null
     if (aOrder !== null && bOrder !== null && aOrder !== bOrder) {
       return aOrder - bOrder
     }
-    const aDate = (a as any).start_date || ""
-    const bDate = (b as any).start_date || ""
+    const aDate = a.start_date || ""
+    const bDate = b.start_date || ""
     if (aDate && bDate && aDate !== bDate) {
       return aDate.localeCompare(bDate)
     }
     return 0
   })
 
-  // 3. Собираем итоговый плоский список: каждая работа идёт строго перед своими ресурсами
   const result: OrderedProgressItem[] = []
   for (const work of sortedWorks) {
+    const wNum = estimateNumMap.get(work.id) || ""
     const subs = childrenByParent.get(work.id) || []
+
     result.push({
       item: work,
-      estimateNumber: estimateNumMap.get(work.id) || "",
+      estimateNumber: wNum,
       isParentWork: subs.length > 0
     })
 
@@ -59,7 +77,8 @@ export function buildOrderedProgressItems(allItems: Item[]): OrderedProgressItem
       result.push({
         item: sub,
         estimateNumber: estimateNumMap.get(sub.id) || "",
-        isParentWork: false
+        isParentWork: false,
+        parentWorkTitle: `${wNum}. ${work.description}`
       })
     }
   }

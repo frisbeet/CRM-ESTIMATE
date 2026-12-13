@@ -10,13 +10,13 @@ import (
 type Project struct {
 	ID             uuid.UUID  `json:"id"`
 	Name           string     `json:"name"`
-	ImportStatus   string     `json:"status"`
-	Sections       []*Section `json:"sections,omitempty"`
 	SourceFileName string     `json:"source_file_name"`
+	ImportStatus   string     `json:"import_status"`
+	Status         string     `json:"status"`
+	VatRate        float64    `json:"vat_rate"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
-	VatRate        float64    `json:"vat_rate"`
-	Status         string     `json:"status"`
+	Sections       []*Section `json:"sections,omitempty"`
 }
 
 func NewProjectFromFile(filename string) *Project {

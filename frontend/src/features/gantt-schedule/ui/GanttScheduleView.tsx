@@ -19,6 +19,13 @@ interface GanttScheduleViewProps {
   onProjectChange: React.Dispatch<React.SetStateAction<Project | null>>
 }
 
+interface ScheduleDraft {
+  start_date: string | null
+  end_date: string | null
+  duration_days: number
+  workers_count: number
+}
+
 const ROW_HEIGHT = 40
 
 export function GanttScheduleView({
@@ -31,9 +38,12 @@ export function GanttScheduleView({
   const [selectedContractorId, setSelectedContractorId] = useState<string>("ALL")
   const [dayWidth, setDayWidth] = useState<number>(28)
   const [isCalculating, setIsCalculating] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [expandedWorkIds, setExpandedWorkIds] = useState<Record<string, boolean>>({})
+  const [draftMap, setDraftMap] = useState<Record<string, ScheduleDraft>>({})
 
   const isProjectLocked = project.status === "in_progress"
+  const pendingCount = Object.keys(draftMap).length
 
   const contractorMap = useMemo(() => {
     const map = new Map<string, Contractor>()
@@ -41,13 +51,115 @@ export function GanttScheduleView({
     return map
   }, [contractors])
 
-  const { timelineStart, days } = useMemo(() => buildTimelineBounds(project), [project])
+  // Создаём виртуальную версию проекта с наложенными черновиками для мгновенной перерисовки Ганта
+  const effectiveProject = useMemo<Project>(() => {
+    if (pendingCount === 0) return project
+    return {
+      ...project,
+      sections: (project.sections || []).map((sec) => ({
+        ...sec,
+        items: (sec.items || []).map((it) => {
+          const draft = draftMap[it.id]
+          return draft ? { ...it, ...draft } : it
+        })
+      }))
+    }
+  }, [project, draftMap, pendingCount])
+
+  const { timelineStart, days } = useMemo(
+    () => buildTimelineBounds(effectiveProject),
+    [effectiveProject]
+  )
   const todayStr = useMemo(() => formatISODate(new Date()), [])
 
+  const handleScheduleFieldChange = (
+    work: Item,
+    patch: { start_date?: string | null; duration_days?: number; workers_count?: number }
+  ) => {
+    const current = draftMap[work.id] || {
+      start_date: work.start_date || null,
+      end_date: work.end_date || null,
+      duration_days: work.duration_days || 1,
+      workers_count: work.workers_count || 1
+    }
+
+    const nextStart = patch.start_date !== undefined ? patch.start_date : current.start_date
+    const nextDuration =
+      patch.duration_days !== undefined ? Math.max(1, patch.duration_days) : current.duration_days
+    const nextWorkers =
+      patch.workers_count !== undefined ? Math.max(1, patch.workers_count) : current.workers_count
+
+    let nextEnd: string | null = current.end_date
+    if (nextStart) {
+      const parsedStart = parseISODate(nextStart)
+      if (parsedStart) {
+        nextEnd = formatISODate(addDaysUTC(parsedStart, nextDuration - 1))
+      }
+    } else {
+      nextEnd = null
+    }
+
+    setDraftMap((prev) => ({
+      ...prev,
+      [work.id]: {
+        start_date: nextStart,
+        end_date: nextEnd,
+        duration_days: nextDuration,
+        workers_count: nextWorkers
+      }
+    }))
+  }
+
+  const handleApplyChanges = async () => {
+    const entries = Object.entries(draftMap)
+    if (entries.length === 0) return
+
+    setIsSaving(true)
+    try {
+      const allItemsById = new Map<string, Item>()
+      ;(project.sections || []).forEach((s) =>
+        (s.items || []).forEach((it) => allItemsById.set(it.id, it))
+      )
+
+      await Promise.all(
+        entries.map(([itemId, draft]) => {
+          const orig = allItemsById.get(itemId)
+          return estimateApi.updateItemSchedule(itemId, {
+            start_date: draft.start_date,
+            end_date: draft.end_date,
+            duration_days: draft.duration_days,
+            workers_count: draft.workers_count,
+            schedule_order: orig?.schedule_order ?? null,
+            is_milestone: Boolean(orig?.is_milestone)
+          })
+        })
+      )
+
+      onProjectChange(effectiveProject)
+      setDraftMap({})
+    } catch (err: any) {
+      alert(err?.message || "Ошибка при сохранении изменений графика")
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleDiscardChanges = () => {
+    setDraftMap({})
+  }
+
   const handleAutoCalculate = async (startDate: string) => {
+    if (
+      pendingCount > 0 &&
+      !window.confirm("Несохранённые изменения будут перезаписаны авторасчётом. Продолжить?")
+    ) {
+      return
+    }
+
     setIsCalculating(true)
     try {
       const updatedProject = await estimateApi.autoCalculateSchedule(project.id, startDate)
+      setDraftMap({})
       onProjectChange(updatedProject)
     } catch (err: any) {
       alert(err?.message || "Не удалось выполнить авторасчёт графика")
@@ -56,58 +168,14 @@ export function GanttScheduleView({
     }
   }
 
-  const handleScheduleFieldChange = async (
-    work: Item,
-    patch: { start_date?: string | null; duration_days?: number; workers_count?: number }
-  ) => {
-    const nextStart = patch.start_date !== undefined ? patch.start_date : work.start_date || null
-    const nextDuration =
-      patch.duration_days !== undefined ? Math.max(1, patch.duration_days) : work.duration_days || 1
-    const nextWorkers =
-      patch.workers_count !== undefined ? Math.max(1, patch.workers_count) : work.workers_count || 1
-
-    let nextEnd: string | null = work.end_date || null
-    if (nextStart) {
-      const parsedStart = parseISODate(nextStart)
-      if (parsedStart) {
-        nextEnd = formatISODate(addDaysUTC(parsedStart, nextDuration - 1))
-      }
+  const handleSafeBack = (callback: () => void) => {
+    if (
+      pendingCount > 0 &&
+      !window.confirm("Есть несохранённые изменения в графике работ. Выйти без сохранения?")
+    ) {
+      return
     }
-
-    // Оптимистично обновляем локальное состояние
-    onProjectChange((prev) => {
-      if (!prev?.sections) return prev
-      return {
-        ...prev,
-        sections: prev.sections.map((sec) => ({
-          ...sec,
-          items: (sec.items || []).map((it) =>
-            it.id === work.id
-              ? {
-                  ...it,
-                  start_date: nextStart,
-                  end_date: nextEnd,
-                  duration_days: nextDuration,
-                  workers_count: nextWorkers
-                }
-              : it
-          )
-        }))
-      }
-    })
-
-    try {
-      await estimateApi.updateItemSchedule(work.id, {
-        start_date: nextStart,
-        end_date: nextEnd,
-        duration_days: nextDuration,
-        workers_count: nextWorkers,
-        schedule_order: work.schedule_order ?? null,
-        is_milestone: Boolean(work.is_milestone)
-      })
-    } catch (err: any) {
-      alert(err?.message || "Ошибка сохранения сроков работы")
-    }
+    callback()
   }
 
   const toggleExpandWork = (workId: string) => {
@@ -117,17 +185,21 @@ export function GanttScheduleView({
   return (
     <div style={{ padding: 20 }}>
       <GanttToolbar
-        projectName={project.name}
+        projectName={effectiveProject.name}
         contractors={contractors}
         selectedContractorId={selectedContractorId}
         dayWidth={dayWidth}
         isCalculating={isCalculating}
+        isSaving={isSaving}
+        pendingCount={pendingCount}
         isProjectLocked={isProjectLocked}
         onContractorChange={setSelectedContractorId}
         onDayWidthChange={setDayWidth}
         onAutoCalculate={handleAutoCalculate}
-        onBackToProjects={onBackToProjects}
-        onBackToEstimate={onBackToEstimate}
+        onApplyChanges={handleApplyChanges}
+        onDiscardChanges={handleDiscardChanges}
+        onBackToProjects={() => handleSafeBack(onBackToProjects)}
+        onBackToEstimate={() => handleSafeBack(onBackToEstimate)}
       />
 
       {/* Единый контейнер с синхронизированной левой таблицей и правой шкалой Ганта */}
@@ -149,7 +221,6 @@ export function GanttScheduleView({
             backgroundColor: "#fff"
           }}
         >
-          {/* Шапка левой таблицы */}
           <div
             style={{
               height: 48,
@@ -175,8 +246,7 @@ export function GanttScheduleView({
             <div style={{ width: 56, textAlign: "center" }}>Дней</div>
           </div>
 
-          {/* Строки разделов и работ */}
-          {(project.sections || []).map((section, secIdx) => {
+          {(effectiveProject.sections || []).map((section, secIdx) => {
             const allItems = section.items || []
             const works = allItems.filter((i) => !i.parent_id)
 
@@ -192,7 +262,6 @@ export function GanttScheduleView({
 
             return (
               <Fragment key={section.id}>
-                {/* Строка заголовка раздела */}
                 <div
                   style={{
                     height: ROW_HEIGHT,
@@ -209,10 +278,18 @@ export function GanttScheduleView({
                   Раздел {secIdx + 1}. {section.name}
                 </div>
 
-                {/* Строки работ */}
                 {analyzedWorks.map((meta) => {
-                  const { work, estimateNumber, children, laborHours, hasMaterials, hasMechanisms, hasOverheads } = meta
+                  const {
+                    work,
+                    estimateNumber,
+                    children,
+                    laborHours,
+                    hasMaterials,
+                    hasMechanisms,
+                    hasOverheads
+                  } = meta
                   const isExpanded = !!expandedWorkIds[work.id]
+                  const isDirty = Boolean(draftMap[work.id])
                   const contractorName = work.contractor_id
                     ? contractorMap.get(work.contractor_id)?.name
                     : undefined
@@ -226,6 +303,7 @@ export function GanttScheduleView({
                           alignItems: "center",
                           padding: "0 10px",
                           borderBottom: "1px solid #f1f5f9",
+                                                    backgroundColor: isDirty ? "#fefce8" : "transparent",
                           fontSize: 13
                         }}
                       >
@@ -262,7 +340,7 @@ export function GanttScheduleView({
                             </button>
                           )}
 
-                                                    <span
+                          <span
                             title={`${work.description}${contractorName ? ` (${contractorName})` : ""}`}
                             style={{
                               overflow: "hidden",
@@ -348,7 +426,6 @@ export function GanttScheduleView({
                         </div>
                       </div>
 
-                      {/* Вложенные ресурсы (показываются при раскрытии работы) */}
                       {isExpanded &&
                         children.map((ch) => (
                           <div
@@ -391,7 +468,6 @@ export function GanttScheduleView({
         {/* ПРАВАЯ ЧАСТЬ: Временная шкала (диаграмма Ганта) */}
         <div style={{ flex: 1, overflowX: "auto" }}>
           <div style={{ width: days.length * dayWidth, minWidth: "100%" }}>
-            {/* Заголовок календаря */}
             <div
               style={{
                 height: 48,
@@ -432,8 +508,7 @@ export function GanttScheduleView({
               })}
             </div>
 
-            {/* Полосы разделов и работ */}
-            {(project.sections || []).map((section) => {
+            {(effectiveProject.sections || []).map((section) => {
               const allItems = section.items || []
               const works = allItems.filter((i) => !i.parent_id)
 
@@ -458,14 +533,13 @@ export function GanttScheduleView({
 
               return (
                 <Fragment key={section.id}>
-                  {/* Сводная полоса раздела */}
                   <div
                     style={{
                       height: ROW_HEIGHT,
                       position: "relative",
                       backgroundColor: "#f8fafc",
                       borderBottom: "1px solid #e2e8f0"
-                    }}
+                                          }}
                   >
                     {secMin && secMax && (
                       <div
@@ -482,7 +556,6 @@ export function GanttScheduleView({
                     )}
                   </div>
 
-                  {/* Полосы отдельных работ */}
                   {analyzedWorks.map((meta) => {
                     const { work, children, progressPercent, hasMaterials } = meta
                     const isExpanded = !!expandedWorkIds[work.id]
@@ -495,7 +568,7 @@ export function GanttScheduleView({
                         ? Math.max(dayWidth, (diffDaysUTC(startD, endD) + 1) * dayWidth)
                         : 0
 
-                                        return (
+                    return (
                       <Fragment key={work.id}>
                         <div
                           style={{
@@ -577,6 +650,5 @@ export function GanttScheduleView({
     </div>
   )
 }
-
 
 

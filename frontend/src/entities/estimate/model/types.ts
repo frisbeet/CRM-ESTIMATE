@@ -53,3 +53,56 @@ export interface ItemDependency {
   dependency_type: "FS" | "SS"
   lag_days: number
 }
+
+export interface ActItem {
+  id: string
+  act_id: string
+  item_id: string
+  estimate_number: string
+  item_type: string
+  description: string
+  unit: string
+  quantity: number
+  unit_price: number
+  total_cost: number
+}
+
+export interface Act {
+  id: string
+  project_id: string
+  act_number: string
+  act_date: string
+  period_from: string
+  period_to: string
+  target_type: "client" | "contractor"
+  contractor_id?: string | null
+  contractor_name?: string
+  status: "draft" | "signed"
+  vat_rate: number
+  total_amount: number
+  vat_amount: number
+  total_with_vat: number
+  note: string
+  created_at: string
+  items?: ActItem[]
+}
+
+export interface ActCandidate {
+  item_id: string
+  section_id: string
+  section_name: string
+  parent_work_title: string
+  estimate_number: string
+  item_type: string
+  description: string
+  unit: string
+  contractor_id?: string | null
+  plan_quantity: number
+  completed_in_range: number
+  completed_total: number
+  already_acted: number
+  available_qty: number
+  unit_price: number
+  available_total: number
+}
+

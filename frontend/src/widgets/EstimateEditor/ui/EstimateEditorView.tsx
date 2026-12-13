@@ -11,6 +11,8 @@ import { useEstimateTree } from "../model/useEstimateTree"
 import { useEstimateOperations } from "../model/useEstimateOperations"
 import { EstimateTopBar } from "./EstimateTopBar"
 import { EstimateSummaryHeader } from "./EstimateSummaryHeader"
+import { ProjectActsView } from "../../../features/acts-ks/ui/ProjectActsView"
+
 
 interface EstimateEditorViewProps {
   project: Project
@@ -27,17 +29,33 @@ export function EstimateEditorView({
   const [lockNotice, setLockNotice] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [typeFilter, setTypeFilter] = useState("ALL")
-  const [activeTab, setActiveTab] = useState<"estimate" | "schedule" | "progress">("estimate")
+
+  const sections = project.sections || []
+  const projectStatus = project.status || "draft"
+  const isInWork = projectStatus === "in_progress"
+
+    const tabStorageKey = `crm_estimate_tab_${project.id}`
+  const [activeTab, setActiveTab] = useState<"estimate" | "schedule" | "progress" | "acts">(() => {
+    const saved = localStorage.getItem(tabStorageKey)
+    if (saved === "schedule") return "schedule"
+    if ((saved === "progress" || saved === "acts") && project.status === "in_progress") {
+      return saved
+    }
+    return "estimate"
+  })
+
+  const handleTabChange = (nextTab: "estimate" | "schedule" | "progress" | "acts") => {
+    localStorage.setItem(tabStorageKey, nextTab)
+    setActiveTab(nextTab)
+  }
+
+
   const [contractors, setContractors] = useState<Contractor[]>([])
   const [contractorModalState, setContractorModalState] = useState<{
     isOpen: boolean
     targetItem?: Item | null
     editingContractor?: Contractor | null
   }>({ isOpen: false })
-
-  const sections = project.sections || []
-  const projectStatus = project.status || "draft"
-  const isInWork = projectStatus === "in_progress"
 
   const tree = useEstimateTree(sections)
   const ops = useEstimateOperations({
@@ -82,12 +100,12 @@ export function EstimateEditorView({
     }
   }
 
-    if (activeTab === "schedule") {
+  if (activeTab === "schedule") {
     return (
       <GanttScheduleView
         project={project}
         contractors={contractors}
-        onBackToEstimate={() => setActiveTab("estimate")}
+        onBackToEstimate={() => handleTabChange("estimate")}
         onBackToProjects={onBack}
         onProjectChange={onProjectChange}
       />
@@ -95,17 +113,28 @@ export function EstimateEditorView({
   }
 
   if (activeTab === "progress") {
-
     return (
       <ProjectProgressView
         project={project}
         contractors={contractors}
-        onBackToEstimate={() => setActiveTab("estimate")}
+        onBackToEstimate={() => handleTabChange("estimate")}
         onBackToProjects={onBack}
         onProjectChange={onProjectChange}
       />
     )
   }
+
+    if (activeTab === "acts") {
+    return (
+      <ProjectActsView
+        project={project}
+        contractors={contractors}
+        onBackToEstimate={() => handleTabChange("estimate")}
+        onBackToProjects={onBack}
+      />
+    )
+  }
+
 
   return (
     <div style={{ padding: 20 }}>
@@ -116,10 +145,12 @@ export function EstimateEditorView({
         isInWork={isInWork}
         onBack={onBack}
         onStatusChange={ops.handleStatusChange}
-        onOpenSchedule={() => setActiveTab("schedule")}
-        onOpenProgress={() => setActiveTab("progress")}
+        onOpenSchedule={() => handleTabChange("schedule")}
+        onOpenProgress={() => handleTabChange("progress")}
+        onOpenActs={() => handleTabChange("acts")}
       />
-      
+
+
       {error && (
         <div
           style={{

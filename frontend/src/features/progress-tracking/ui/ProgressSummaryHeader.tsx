@@ -1,5 +1,6 @@
 import type { Contractor } from "../../../types/estimate"
 import { formatMoney } from "../../../utils/estimateCalculations"
+import type { ProgressCategoryTab } from "../model/progressItemsOrder"
 
 interface ProgressStats {
   totalCostPlan: number
@@ -10,12 +11,22 @@ interface ProgressStats {
   overrunCount: number
 }
 
+interface TabCounts {
+  works: number
+  materials: number
+  machinery_overhead: number
+  all: number
+}
+
 interface ProgressSummaryHeaderProps {
   projectName: string
   stats: ProgressStats
+  activeTab: ProgressCategoryTab
+  tabCounts: TabCounts
   contractors: Contractor[]
   selectedContractorId: string
   searchQuery: string
+  onTabChange: (tab: ProgressCategoryTab) => void
   onContractorChange: (id: string) => void
   onSearchChange: (q: string) => void
   onBackToProjects: () => void
@@ -25,14 +36,24 @@ interface ProgressSummaryHeaderProps {
 export function ProgressSummaryHeader({
   projectName,
   stats,
+  activeTab,
+  tabCounts,
   contractors,
   selectedContractorId,
   searchQuery,
+  onTabChange,
   onContractorChange,
   onSearchChange,
   onBackToProjects,
   onBackToEstimate
 }: ProgressSummaryHeaderProps) {
+  const tabs: Array<{ id: ProgressCategoryTab; label: string; count: number }> = [
+    { id: "works", label: "🔨 Работы", count: tabCounts.works },
+    { id: "materials", label: "📦 Материалы", count: tabCounts.materials },
+    { id: "machinery_overhead", label: "🚜 Механизмы и накладные", count: tabCounts.machinery_overhead },
+    { id: "all", label: "📋 Все позиции", count: tabCounts.all }
+  ]
+
   return (
     <>
       <div
@@ -92,10 +113,11 @@ export function ProgressSummaryHeader({
         )}
       </div>
 
+      {/* Сводная карточка прогресса */}
       <div
         style={{
           padding: 18,
-          marginBottom: 18,
+          marginBottom: 14,
           backgroundColor: "#f1f5f9",
           borderRadius: 8,
           border: "1px solid #e2e8f0"
@@ -113,17 +135,17 @@ export function ProgressSummaryHeader({
         >
           <div>
             <h1 style={{ margin: "0 0 4px 0", fontSize: 22 }}>
-              📊 Выполнение работ: {projectName}
+              📊 Выполнение: {projectName}
             </h1>
             <div style={{ fontSize: 14, color: "#475569" }}>
-              Поэтапный учёт выполнения, контроль перерасходов и закрытие позиций
+              Раздельный учёт выполнения работ, расхода материалов, механизмов и накладных
             </div>
           </div>
 
           <div style={{ display: "flex", gap: 24, textAlign: "right" }}>
             <div>
               <div style={{ fontSize: 12, color: "#64748b" }}>
-                Выполнено (себестоимость / бригадам):
+                Выполнено (себестоимость):
               </div>
               <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>
                 {formatMoney(stats.totalCostDone)}{" "}
@@ -135,7 +157,7 @@ export function ProgressSummaryHeader({
 
             <div>
               <div style={{ fontSize: 12, color: "#64748b" }}>
-                Закрыто для заказчика (КС-2):
+                Закрыто для заказчика:
               </div>
               <div style={{ fontSize: 18, fontWeight: 700, color: "#16a34a" }}>
                 {formatMoney(stats.totalClientDone)}{" "}
@@ -158,7 +180,7 @@ export function ProgressSummaryHeader({
               color: "#1e293b"
             }}
           >
-            <span>Общий прогресс выполнения</span>
+            <span>Прогресс по выбранной вкладке</span>
             <span style={{ color: stats.overallPercent > 100 ? "#dc2626" : "#1e293b" }}>
               {stats.overallPercent}%
             </span>
@@ -189,6 +211,53 @@ export function ProgressSummaryHeader({
         </div>
       </div>
 
+      {/* Вкладки категорий прогресса */}
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          flexWrap: "wrap",
+          marginBottom: 14
+        }}
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onTabChange(tab.id)}
+              style={{
+                padding: "9px 16px",
+                fontSize: 14,
+                fontWeight: isActive ? 700 : 500,
+                color: isActive ? "#fff" : "#334155",
+                backgroundColor: isActive ? "#2563eb" : "#fff",
+                border: isActive ? "1px solid #2563eb" : "1px solid #cbd5e1",
+                borderRadius: 8,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 8
+              }}
+            >
+              <span>{tab.label}</span>
+              <span
+                style={{
+                  padding: "1px 7px",
+                  fontSize: 12,
+                  borderRadius: 999,
+                  backgroundColor: isActive ? "rgba(255,255,255,0.2)" : "#f1f5f9",
+                  color: isActive ? "#fff" : "#475569"
+                }}
+              >
+                {tab.count}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Фильтры по подрядчику и поиску */}
       <div
         style={{
           display: "flex",
@@ -227,7 +296,7 @@ export function ProgressSummaryHeader({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="🔍 Поиск работы или материала..."
+          placeholder="🔍 Поиск по наименованию..."
           style={{
             flex: 1,
             padding: "7px 12px",

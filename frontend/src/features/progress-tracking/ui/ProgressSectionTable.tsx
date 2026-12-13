@@ -1,10 +1,15 @@
 import type { Contractor, Item, Section } from "../../../types/estimate"
 import { formatMoney } from "../../../utils/estimateCalculations"
-import { buildOrderedProgressItems } from "../model/progressItemsOrder"
+import {
+  buildOrderedProgressItems,
+  matchesProgressTab,
+  type ProgressCategoryTab
+} from "../model/progressItemsOrder"
 
 interface ProgressSectionTableProps {
   section: Section
   sectionIndex: number
+  activeTab: ProgressCategoryTab
   selectedContractorId: string
   searchQuery: string
   contractorMap: Map<string, Contractor>
@@ -14,6 +19,7 @@ interface ProgressSectionTableProps {
 export function ProgressSectionTable({
   section,
   sectionIndex,
+  activeTab,
   selectedContractorId,
   searchQuery,
   contractorMap,
@@ -24,7 +30,10 @@ export function ProgressSectionTable({
 
   const orderedEntries = buildOrderedProgressItems(allItems)
 
-  const filteredEntries = orderedEntries.filter(({ item }) => {
+  const filteredEntries = orderedEntries.filter((entry) => {
+    const { item } = entry
+    if (!matchesProgressTab(entry, activeTab)) return false
+
     const contractorOk =
       selectedContractorId === "ALL" ||
       (item.contractor_id || "") === selectedContractorId
@@ -66,7 +75,7 @@ export function ProgressSectionTable({
               }}
             >
               <th style={{ padding: "8px 10px", width: 55 }}>№</th>
-              <th style={{ padding: "8px 10px" }}>Наименование работы / ресурса</th>
+              <th style={{ padding: "8px 10px" }}>Наименование</th>
               <th style={{ padding: "8px 10px", width: 170 }}>Подрядчик</th>
               <th style={{ padding: "8px 10px", width: 105 }}>План</th>
               <th style={{ padding: "8px 10px", width: 165 }}>Выполнено (факт)</th>
@@ -79,8 +88,8 @@ export function ProgressSectionTable({
               </th>
             </tr>
           </thead>
-                    <tbody>
-            {filteredEntries.map(({ item, estimateNumber, isParentWork }) => {
+          <tbody>
+            {filteredEntries.map(({ item, estimateNumber, isParentWork, parentWorkTitle }) => {
               const planQty = Number(item.quantity) || 0
 
               let doneQty = Number(item.completed_quantity) || 0
@@ -114,6 +123,8 @@ export function ProgressSectionTable({
                 ? contractorMap.get(item.contractor_id)?.name || "—"
                 : "—"
 
+              const indentLeft = activeTab === "all" && item.parent_id ? 26 : 10
+
               return (
                 <tr
                   key={item.id}
@@ -121,7 +132,7 @@ export function ProgressSectionTable({
                     borderBottom: "1px solid #f1f5f9",
                     backgroundColor: isOverrun
                       ? "#fef2f2"
-                      : item.parent_id
+                      : activeTab === "all" && item.parent_id
                       ? "#fafaf9"
                       : "#fff",
                     fontWeight: isParentWork ? 600 : 400
@@ -131,12 +142,18 @@ export function ProgressSectionTable({
                     {estimateNumber}
                   </td>
 
-
-                  <td style={{ padding: "8px 10px", paddingLeft: item.parent_id ? 26 : 10 }}>
-                    {item.parent_id && (
+                  <td style={{ padding: "8px 10px", paddingLeft: indentLeft }}>
+                    {activeTab === "all" && item.parent_id && (
                       <span style={{ color: "#94a3b8", marginRight: 6 }}>↳</span>
                     )}
                     <span>{item.description}</span>
+
+                    {activeTab !== "all" && parentWorkTitle && (
+                      <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                        Работа: {parentWorkTitle}
+                      </div>
+                    )}
+
                     {item.is_closed && percent < 100 && (
                       <span
                         style={{
@@ -250,12 +267,12 @@ export function ProgressSectionTable({
                             : isFinished
                             ? "#16a34a"
                             : "#0f172a"
-                        }}
+                                                    }}
                       >
                         {percent}%
                       </span>
 
-                                           {!isParentWork && (
+                      {!isParentWork ? (
                         <button
                           onClick={() => onOpenStages(item)}
                           title="Открыть журнал этапов и управление завершением"
@@ -272,6 +289,19 @@ export function ProgressSectionTable({
                         >
                           📅 Этапы
                         </button>
+                      ) : (
+                        <span
+                          title="Прогресс этой работы складывается из её материалов, людей и механизмов"
+                          style={{
+                            padding: "3px 7px",
+                            fontSize: 11,
+                            color: "#64748b",
+                            backgroundColor: "#f1f5f9",
+                            borderRadius: 4
+                          }}
+                        >
+                          по ресурсам
+                        </span>
                       )}
                     </div>
                   </td>
@@ -284,3 +314,4 @@ export function ProgressSectionTable({
     </div>
   )
 }
+

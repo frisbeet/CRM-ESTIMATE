@@ -4,7 +4,10 @@ export type {
   EnrichedItem,
   Section,
   ProgressEntry,
-  ItemDependency
+  ItemDependency,
+  Act,
+  ActItem,
+  ActCandidate
 } from "../entities/estimate/model/types"
 export type { Contractor } from "../entities/contractor/model/types"
 export type { CatalogItem } from "../features/catalog-picker/model/types"

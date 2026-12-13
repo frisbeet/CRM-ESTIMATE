@@ -1,6 +1,6 @@
 import { API_URL, handleResponse } from "../../../shared/api/baseApi"
 import type { Project } from "../../project/model/types"
-import type { Item, ItemDependency, ProgressEntry, Section } from "../model/types"
+import type { Item, ItemDependency, ProgressEntry, Section, Act, ActCandidate } from "../model/types"
 
 
 export const estimateSectionsAndItemsApi = {
@@ -195,5 +195,93 @@ export const estimateSectionsAndItemsApi = {
   deleteItemDependency: (depId: string) =>
     fetch(`${API_URL}/dependencies/${depId}`, { method: "DELETE" }).then((r) =>
       handleResponse<void>(r, "Не удалось удалить связь")
+    ),
+
+      // --- Акты КС-2 и КС-3 ---
+  listActs: (projectId: string, targetType = "") =>
+    fetch(
+      `${API_URL}/projects/${projectId}/acts${targetType ? `?target_type=${targetType}` : ""}`
+    ).then((r) => handleResponse<Act[]>(r, "Ошибка загрузки списка актов")),
+
+  getActById: (actId: string) =>
+    fetch(`${API_URL}/acts/${actId}`).then((r) =>
+      handleResponse<Act>(r, "Не удалось загрузить акт")
+    ),
+
+  listActCandidates: (
+    projectId: string,
+    params: {
+      target_type: "client" | "contractor"
+      contractor_id?: string
+      period_from: string
+      period_to: string
+    }
+  ) => {
+    const qs = new URLSearchParams({
+      target_type: params.target_type,
+      period_from: params.period_from,
+      period_to: params.period_to
+    })
+    if (params.contractor_id) {
+      qs.set("contractor_id", params.contractor_id)
+    }
+    return fetch(`${API_URL}/projects/${projectId}/acts/candidates?${qs.toString()}`).then(
+      (r) => handleResponse<ActCandidate[]>(r, "Ошибка подбора позиций для акта")
     )
+  },
+
+  createAct: (
+    projectId: string,
+    payload: {
+      act_number: string
+      act_date: string
+      period_from: string
+      period_to: string
+      target_type: "client" | "contractor"
+      contractor_id?: string | null
+      vat_rate: number
+      note: string
+      items: Array<{
+        item_id: string
+        estimate_number: string
+        item_type: string
+        description: string
+        unit: string
+        quantity: number
+        unit_price: number
+      }>
+    }
+  ) =>
+    fetch(`${API_URL}/projects/${projectId}/acts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then((r) => handleResponse<Act>(r, "Не удалось сформировать акт")),
+
+  removeActItem: (actId: string, actItemId: string) =>
+    fetch(`${API_URL}/acts/${actId}/items/${actItemId}`, { method: "DELETE" }).then((r) =>
+      handleResponse<Act>(r, "Не удалось убрать позицию из акта")
+    ),
+
+  updateActItemQuantity: (actId: string, actItemId: string, quantity: number) =>
+    fetch(`${API_URL}/acts/${actId}/items/${actItemId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quantity })
+    }).then((r) => handleResponse<Act>(r, "Не удалось обновить объём в акте")),
+
+  updateActStatus: (actId: string, status: "draft" | "signed") =>
+    fetch(`${API_URL}/acts/${actId}/status`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status })
+    }).then((r) => handleResponse<void>(r, "Не удалось изменить статус акта")),
+
+  deleteAct: (actId: string) =>
+    fetch(`${API_URL}/acts/${actId}`, { method: "DELETE" }).then((r) =>
+      handleResponse<void>(r, "Не удалось удалить акт")
+    ),
+
 }
+
+

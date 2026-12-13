@@ -58,4 +58,13 @@ func (h *ProjectHandler) RegisterRoutes(router *gin.Engine) {
 	router.GET("/projects/:id/dependencies", h.ListItemDependencies)
 	router.POST("/projects/:id/dependencies", h.CreateItemDependency)
 	router.DELETE("/dependencies/:depId", h.DeleteItemDependency)
+	// Акты КС-2 и КС-3
+	router.GET("/projects/:id/acts", h.ListActs)
+	router.GET("/projects/:id/acts/candidates", h.ListActCandidates)
+	router.POST("/projects/:id/acts", h.CreateAct)
+	router.GET("/acts/:actId", h.GetAct)
+	router.DELETE("/acts/:actId", h.DeleteAct)
+	router.PUT("/acts/:actId/status", h.UpdateActStatus)
+	router.PUT("/acts/:actId/items/:actItemId", h.UpdateActItemQuantity)
+	router.DELETE("/acts/:actId/items/:actItemId", h.RemoveActItem)
 }

@@ -9,6 +9,7 @@ interface EstimateTopBarProps {
   onStatusChange: (nextStatus: "draft" | "in_progress") => void
   onOpenSchedule: () => void
   onOpenProgress: () => void
+  onOpenActs: () => void
 }
 
 export function EstimateTopBar({
@@ -19,10 +20,11 @@ export function EstimateTopBar({
   onBack,
   onStatusChange,
   onOpenSchedule,
-  onOpenProgress
+  onOpenProgress,
+  onOpenActs
 }: EstimateTopBarProps) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
       <button
         onClick={onBack}
         style={{
@@ -37,7 +39,7 @@ export function EstimateTopBar({
         ← Назад к списку проектов
       </button>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div
           style={{
             display: "flex",
@@ -72,7 +74,7 @@ export function EstimateTopBar({
           onClick={onOpenSchedule}
           title="Открыть календарный график работ (диаграмму Ганта)"
           style={{
-            padding: "8px 16px",
+            padding: "8px 14px",
             fontSize: 14,
             fontWeight: 600,
             color: "#0f172a",
@@ -94,7 +96,7 @@ export function EstimateTopBar({
               : "Переведите смету в статус «В работе», чтобы фиксировать прогресс"
           }
           style={{
-            padding: "8px 16px",
+            padding: "8px 14px",
             fontSize: 14,
             fontWeight: 600,
             color: "#fff",
@@ -104,14 +106,36 @@ export function EstimateTopBar({
             cursor: isInWork ? "pointer" : "not-allowed"
           }}
         >
-          📊 Прогресс выполнения работ
+          📊 Прогресс выполнения
+        </button>
+
+        <button
+          disabled={!isInWork}
+          onClick={onOpenActs}
+          title={
+            isInWork
+              ? "Формирование актов КС-2 и справок КС-3 для заказчика и подрядчиков"
+              : "Переведите смету в статус «В работе», чтобы формировать акты"
+          }
+          style={{
+            padding: "8px 14px",
+            fontSize: 14,
+            fontWeight: 600,
+            color: isInWork ? "#1e3a8a" : "#fff",
+            backgroundColor: isInWork ? "#dbeafe" : "#94a3b8",
+            border: isInWork ? "1px solid #93c5fd" : "none",
+            borderRadius: 6,
+            cursor: isInWork ? "pointer" : "not-allowed"
+          }}
+        >
+          📄 Акты КС-2 / 3
         </button>
 
         <a
           href={estimateApi.getExportUrl(projectId)}
           download={projectName}
           style={{
-            padding: "8px 16px",
+            padding: "8px 14px",
             fontSize: 14,
             fontWeight: 600,
             color: "#fff",
@@ -120,7 +144,7 @@ export function EstimateTopBar({
             textDecoration: "none"
           }}
         >
-          ⬇ Скачать смету (.xlsx)
+          ⬇ Скачать (.xlsx)
         </a>
       </div>
     </div>

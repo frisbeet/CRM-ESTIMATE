@@ -7,10 +7,14 @@ interface GanttToolbarProps {
   selectedContractorId: string
   dayWidth: number
   isCalculating: boolean
+  isSaving: boolean
+  pendingCount: number
   isProjectLocked: boolean
   onContractorChange: (id: string) => void
   onDayWidthChange: (width: number) => void
   onAutoCalculate: (startDate: string) => void
+  onApplyChanges: () => void
+  onDiscardChanges: () => void
   onBackToProjects: () => void
   onBackToEstimate: () => void
 }
@@ -21,10 +25,14 @@ export function GanttToolbar({
   selectedContractorId,
   dayWidth,
   isCalculating,
+  isSaving,
+  pendingCount,
   isProjectLocked,
   onContractorChange,
   onDayWidthChange,
   onAutoCalculate,
+  onApplyChanges,
+  onDiscardChanges,
   onBackToProjects,
   onBackToEstimate
 }: GanttToolbarProps) {
@@ -85,13 +93,13 @@ export function GanttToolbar({
         </div>
       </div>
 
-      {/* Панель авторасчёта и фильтров */}
+      {/* Панель управления, авторасчёта и применения изменений */}
       <div
         style={{
           padding: 14,
-          backgroundColor: "#f1f5f9",
+          backgroundColor: pendingCount > 0 ? "#fefce8" : "#f1f5f9",
           borderRadius: 8,
-          border: "1px solid #e2e8f0",
+          border: pendingCount > 0 ? "1px solid #fde047" : "1px solid #e2e8f0",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -104,11 +112,52 @@ export function GanttToolbar({
             📅 График работ (Гант): {projectName}
           </h1>
           <div style={{ fontSize: 13, color: "#475569" }}>
-            Сроки строятся по работам; длительность рассчитывается из трудочасов бригады
+            {pendingCount > 0
+              ? `Есть несохранённые изменения по работам (${pendingCount} шт.) — нажмите «Применить»`
+              : "Сроки строятся по работам; длительность рассчитывается из трудочасов бригады"}
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          {pendingCount > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                disabled={isSaving}
+                onClick={onApplyChanges}
+                style={{
+                  padding: "7px 14px",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: "#fff",
+                  backgroundColor: isSaving ? "#94a3b8" : "#16a34a",
+                  border: "none",
+                  borderRadius: 6,
+                  cursor: isSaving ? "default" : "pointer",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.1)"
+                }}
+              >
+                {isSaving ? "Сохраняем..." : `✅ Применить (${pendingCount})`}
+              </button>
+
+              <button
+                disabled={isSaving}
+                onClick={onDiscardChanges}
+                style={{
+                  padding: "7px 12px",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "#b91c1c",
+                  backgroundColor: "#fee2e2",
+                  border: "1px solid #fecaca",
+                  borderRadius: 6,
+                  cursor: isSaving ? "default" : "pointer"
+                }}
+              >
+                ↩ Отменить
+              </button>
+            </div>
+          )}
+
           <select
             value={selectedContractorId}
             onChange={(e) => onContractorChange(e.target.value)}
@@ -171,7 +220,7 @@ export function GanttToolbar({
                 }}
               />
               <button
-                disabled={isCalculating}
+                disabled={isCalculating || isSaving}
                 onClick={() => onAutoCalculate(baseStartDate)}
                 title="Рассчитать длительность всех работ по ресурсу «Люди» (чел.-ч) и выстроить последовательно"
                 style={{
@@ -179,10 +228,10 @@ export function GanttToolbar({
                   fontSize: 13,
                   fontWeight: 600,
                   color: "#fff",
-                  backgroundColor: isCalculating ? "#94a3b8" : "#2563eb",
+                  backgroundColor: isCalculating || isSaving ? "#94a3b8" : "#2563eb",
                   border: "none",
                   borderRadius: 5,
-                  cursor: isCalculating ? "default" : "pointer"
+                  cursor: isCalculating || isSaving ? "default" : "pointer"
                 }}
               >
                 {isCalculating ? "Считаем..." : "⚡ Авторасчёт по трудочасам"}

@@ -78,4 +78,13 @@ type ProjectRepository interface {
 	ListItemDependencies(ctx context.Context, projectID uuid.UUID) ([]*domain.ItemDependency, error)
 	CreateItemDependency(ctx context.Context, dep *domain.ItemDependency) error
 	DeleteItemDependency(ctx context.Context, depID uuid.UUID) error
+	// Акты КС-2 и КС-3
+	ListActs(ctx context.Context, projectID uuid.UUID, targetType string) ([]*domain.Act, error)
+	GetActByID(ctx context.Context, actID uuid.UUID) (*domain.Act, error)
+	ListActCandidates(ctx context.Context, projectID uuid.UUID, targetType string, contractorID *uuid.UUID, periodFrom, periodTo string) ([]*domain.ActCandidate, error)
+	CreateAct(ctx context.Context, act *domain.Act) error
+	RemoveActItem(ctx context.Context, actID, actItemID uuid.UUID) (*domain.Act, error)
+	UpdateActItemQuantity(ctx context.Context, actID, actItemID uuid.UUID, quantity float64) (*domain.Act, error)
+	UpdateActStatus(ctx context.Context, actID uuid.UUID, status string) error
+	DeleteAct(ctx context.Context, actID uuid.UUID) error
 }

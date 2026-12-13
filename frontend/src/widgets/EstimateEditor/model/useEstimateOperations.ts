@@ -30,14 +30,15 @@ export function useEstimateOperations({
     }
   }
 
-  const handleStatusChange = async (nextStatus: "draft" | "in_progress") => {
-    onProjectChange((prev) => (prev ? { ...prev, status: nextStatus } : prev))
+   const handleStatusChange = async (nextStatus: "draft" | "in_progress") => {
     try {
       await estimateApi.updateProjectStatus(project.id, nextStatus)
+      onProjectChange((prev) => (prev ? { ...prev, status: nextStatus } : prev))
     } catch (err: any) {
-      setError(err.message)
+      setError(err?.message || "Не удалось сохранить статус проекта")
     }
   }
+
 
   const handleItemChange = useCallback(
     async (updatedItem: Item) => {

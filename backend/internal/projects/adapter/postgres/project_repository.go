@@ -152,11 +152,12 @@ func (r *PostgresProjectRepository) ListProjects(
 		       import_status,
 		       created_at,
 		       updated_at,
-		       vat_rate,
-		       status
+		       COALESCE(vat_rate, 0),
+		       COALESCE(status, 'draft')
 		FROM projects
 		ORDER BY created_at DESC
 	`)
+
 	if err != nil {
 		return nil, err
 	}
@@ -196,8 +197,8 @@ func (r *PostgresProjectRepository) GetProjectByID(
 		       import_status,
 		       created_at,
 		       updated_at,
-		       vat_rate,
-		       status
+		       COALESCE(vat_rate, 0),
+		       COALESCE(status, 'draft')
 		FROM projects
 		WHERE id = $1
 	`, id).Scan(
