@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { estimateApi } from "../../../api/estimateApi"
+import { crmApi } from "../../../features/crm-funnel/api/crmApi"
 import type { Contractor, Item, Project } from "../../../types/estimate"
 import { calculateTotals } from "../../../utils/estimateCalculations"
 import { SectionCard } from "./SectionCard"
@@ -73,7 +74,7 @@ export function EstimateEditorView({
 
   const handleImportExcelHere = async (file: File) => {
     try {
-      const updated = await estimateApi.importExcelIntoProject(project.id, file)
+      const updated = await crmApi.importExcelIntoProject(project.id, file)
       onProjectChange(updated)
     } catch (err: any) {
       setError(err?.message || "Ошибка загрузки сметы из Excel")

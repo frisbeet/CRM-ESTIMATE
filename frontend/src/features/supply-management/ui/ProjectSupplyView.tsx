@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { estimateApi } from "../../../api/estimateApi"
+import { supplyApi } from "../api/supplyApi"
 import type { Project, SupplyItemOverview } from "../../../types/estimate"
 import { formatMoney } from "../../../utils/estimateCalculations"
 import { SupplyActionModal, type SupplyModalMode } from "./SupplyActionModal"
@@ -30,7 +30,7 @@ export function ProjectSupplyView({
   const loadOverview = async () => {
     setLoading(true)
     try {
-      const data = await estimateApi.getProjectSupplyOverview(project.id)
+      const data = await supplyApi.getProjectSupplyOverview(project.id)
       setRows(data)
     } catch (err: any) {
       alert(err?.message || "Ошибка загрузки данных снабжения")

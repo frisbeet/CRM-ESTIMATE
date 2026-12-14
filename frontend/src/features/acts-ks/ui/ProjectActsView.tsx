@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { estimateApi } from "../../../api/estimateApi"
+import { actsApi } from "../api/actsApi"
 import type { Act, Contractor, Project } from "../../../types/estimate"
 import { calculateTotals, formatMoney } from "../../../utils/estimateCalculations"
 import { ActCreateModal } from "./ActCreateModal"
@@ -28,7 +28,7 @@ export function ProjectActsView({
   const loadActs = async () => {
     setLoading(true)
     try {
-      const list = await estimateApi.listActs(project.id)
+      const list = await actsApi.listActs(project.id)
       setActs(list)
     } catch (err: any) {
       alert(err?.message || "Ошибка загрузки актов")
@@ -79,7 +79,7 @@ export function ProjectActsView({
 
   const handleOpenDetails = async (actId: string) => {
     try {
-      const full = await estimateApi.getActById(actId)
+      const full = await actsApi.getActById(actId)
       setOpenedAct(full)
     } catch (err: any) {
       alert(err?.message || "Не удалось открыть акт")
@@ -91,7 +91,7 @@ export function ProjectActsView({
       return
     }
     try {
-      await estimateApi.deleteAct(act.id)
+      await actsApi.deleteAct(act.id)
       setActs((prev) => prev.filter((a) => a.id !== act.id))
     } catch (err: any) {
       alert(err?.message || "Не удалось удалить акт")
