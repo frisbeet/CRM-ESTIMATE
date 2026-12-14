@@ -13,8 +13,8 @@ import { EstimateTopBar } from "./EstimateTopBar"
 import { EstimateSummaryHeader } from "./EstimateSummaryHeader"
 import { ProjectActsView } from "../../../features/acts-ks/ui/ProjectActsView"
 import { ProjectSupplyView } from "../../../features/supply-management/ui/ProjectSupplyView"
-
-
+import { ProjectTasksBoard } from "../../../features/crm-funnel/ui/ProjectTasksBoard"
+import { ProjectFilesBlock } from "../../../features/crm-funnel/ui/ProjectFilesBlock"
 
 interface EstimateEditorViewProps {
   project: Project
@@ -31,26 +31,30 @@ export function EstimateEditorView({
   const [lockNotice, setLockNotice] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [typeFilter, setTypeFilter] = useState("ALL")
+  const [isFilesModalOpen, setIsFilesModalOpen] = useState(false)
 
   const sections = project.sections || []
   const projectStatus = project.status || "draft"
   const isInWork = projectStatus === "in_progress"
 
   const tabStorageKey = `crm_estimate_tab_${project.id}`
-  const [activeTab, setActiveTab] = useState<"estimate" | "schedule" | "progress" | "acts" | "supply">(() => {
+  const [activeTab, setActiveTab] = useState<
+    "estimate" | "schedule" | "progress" | "acts" | "supply" | "tasks"
+  >(() => {
     const saved = localStorage.getItem(tabStorageKey)
-    if (saved === "schedule" || saved === "supply") return saved
+    if (saved === "schedule" || saved === "supply" || saved === "tasks") return saved
     if ((saved === "progress" || saved === "acts") && project.status === "in_progress") {
       return saved
     }
     return "estimate"
   })
 
-  const handleTabChange = (nextTab: "estimate" | "schedule" | "progress" | "acts" | "supply") => {
+  const handleTabChange = (
+    nextTab: "estimate" | "schedule" | "progress" | "acts" | "supply" | "tasks"
+  ) => {
     localStorage.setItem(tabStorageKey, nextTab)
     setActiveTab(nextTab)
   }
-
 
   const [contractors, setContractors] = useState<Contractor[]>([])
   const [contractorModalState, setContractorModalState] = useState<{
@@ -66,6 +70,15 @@ export function EstimateEditorView({
     setExpandedWorkIds: tree.setExpandedWorkIds,
     setError
   })
+
+  const handleImportExcelHere = async (file: File) => {
+    try {
+      const updated = await estimateApi.importExcelIntoProject(project.id, file)
+      onProjectChange(updated)
+    } catch (err: any) {
+      setError(err?.message || "Ошибка загрузки сметы из Excel")
+    }
+  }
 
   const { grandCost, grandTotal, grandMargin } = useMemo(
     () => calculateTotals(sections),
@@ -126,7 +139,7 @@ export function EstimateEditorView({
     )
   }
 
-    if (activeTab === "acts") {
+  if (activeTab === "acts") {
     return (
       <ProjectActsView
         project={project}
@@ -137,7 +150,7 @@ export function EstimateEditorView({
     )
   }
 
-    if (activeTab === "supply") {
+  if (activeTab === "supply") {
     return (
       <ProjectSupplyView
         project={project}
@@ -148,7 +161,16 @@ export function EstimateEditorView({
     )
   }
 
-
+  if (activeTab === "tasks") {
+    return (
+      <ProjectTasksBoard
+        project={project}
+        contractors={contractors}
+        onBackToEstimate={() => handleTabChange("estimate")}
+        onBackToProjects={onBack}
+      />
+    )
+  }
 
   return (
     <div style={{ padding: 20 }}>
@@ -160,13 +182,49 @@ export function EstimateEditorView({
         onBack={onBack}
         onStatusChange={ops.handleStatusChange}
         onOpenSchedule={() => handleTabChange("schedule")}
+        onOpenSupply={() => handleTabChange("supply")}
+        onOpenTasks={() => handleTabChange("tasks")}
         onOpenProgress={() => handleTabChange("progress")}
         onOpenActs={() => handleTabChange("acts")}
-        onOpenSupply={() => handleTabChange("supply")}
-        
+        onImportExcel={handleImportExcelHere}
+        onOpenFiles={() => setIsFilesModalOpen(true)}
       />
 
+      {((project.manager_commission_amount || 0) + (project.referral_commission_amount || 0)) > 0 && (
+        <div
+          style={{
+            padding: "10px 14px",
+            marginBottom: 14,
+            backgroundColor: "#fffbeb",
+            border: "1px solid #fde68a",
+            borderRadius: 8,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+            fontSize: 13,
+            color: "#92400e"
+          }}
+        >
+          <span>
+            💰 <strong>Агентские расходы по объекту:</strong> Комиссия менеджера —{" "}
+            {(project.manager_commission_amount || 0).toLocaleString("ru-RU")} ₽ | За привод клиента
+            {project.referral_partner_name ? ` (${project.referral_partner_name})` : ""} —{" "}
+            {(project.referral_commission_amount || 0).toLocaleString("ru-RU")} ₽
+          </span>
+          <span style={{ fontWeight: 700, color: "#15803d" }}>
+            Чистая прибыль объекта с учётом комиссий:{" "}
+            {(
+              grandMargin -
+              ((project.manager_commission_amount || 0) + (project.referral_commission_amount || 0))
+            ).toLocaleString("ru-RU")}{" "}
+            ₽
+          </span>
+        </div>
+      )}
 
+      
       {error && (
         <div
           style={{
@@ -224,6 +282,40 @@ export function EstimateEditorView({
           >
             ✕
           </button>
+        </div>
+      )}
+
+            {((project.manager_commission_amount || 0) + (project.referral_commission_amount || 0)) > 0 && (
+        <div
+          style={{
+            padding: "10px 14px",
+            marginBottom: 14,
+            backgroundColor: "#fffbeb",
+            border: "1px solid #fde68a",
+            borderRadius: 8,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+            fontSize: 13,
+            color: "#92400e"
+          }}
+        >
+          <span>
+            💰 <strong>Агентские расходы по объекту:</strong> Комиссия менеджера —{" "}
+            {(project.manager_commission_amount || 0).toLocaleString("ru-RU")} ₽ | За привод клиента
+            {project.referral_partner_name ? ` (${project.referral_partner_name})` : ""} —{" "}
+            {(project.referral_commission_amount || 0).toLocaleString("ru-RU")} ₽
+          </span>
+          <span style={{ fontWeight: 700, color: "#15803d" }}>
+            Чистая прибыль объекта с учётом комиссий:{" "}
+            {(
+              grandMargin -
+              ((project.manager_commission_amount || 0) + (project.referral_commission_amount || 0))
+            ).toLocaleString("ru-RU")}{" "}
+            ₽
+          </span>
         </div>
       )}
 
@@ -324,6 +416,57 @@ export function EstimateEditorView({
         onClose={() => setContractorModalState({ isOpen: false })}
         onSaved={handleContractorSaved}
       />
+
+            {isFilesModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.55)",
+            zIndex: 1300,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 880,
+              maxHeight: "90vh",
+              backgroundColor: "#fff",
+              borderRadius: 10,
+              padding: 20,
+              overflowY: "auto"
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 12
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: 18 }}>
+                📁 Архив чертежей, фото и документов: {project.name}
+              </h3>
+              <button
+                onClick={() => setIsFilesModalOpen(false)}
+                style={{ border: "none", background: "none", fontSize: 18, cursor: "pointer" }}
+              >
+                ✕
+              </button>
+            </div>
+            <ProjectFilesBlock
+              projectId={project.id}
+              currentStage={project.stage || "estimation"}
+            />
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }

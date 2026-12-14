@@ -142,22 +142,42 @@ func (r *PostgresProjectRepository) SaveSectionsAndItems(
 	return tx.Commit(ctx)
 }
 
-func (r *PostgresProjectRepository) ListProjects(
-	ctx context.Context,
-) ([]*domain.Project, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT id,
-		       name,
-		       source_file_name,
-		       import_status,
-		       created_at,
-		       updated_at,
-		       COALESCE(vat_rate, 0),
-		       COALESCE(status, 'draft')
-		FROM projects
-		ORDER BY created_at DESC
+const projectSelectColumns = `
+	id, name, source_file_name, import_status, created_at, updated_at,
+	COALESCE(vat_rate, 0), COALESCE(status, 'draft'),
+	COALESCE(stage, 'lead'), COALESCE(lead_source, ''),
+	COALESCE(client_name, ''), COALESCE(client_phone, ''), COALESCE(object_address, ''),
+	COALESCE(manager_name, ''), COALESCE(designer_name, ''), COALESCE(architect_name, ''),
+	COALESCE(estimator_name, ''), COALESCE(foreman_name, ''), COALESCE(supply_manager_name, ''),
+	COALESCE(manager_commission_percent, 0), COALESCE(manager_commission_amount, 0),
+	COALESCE(referral_partner_name, ''), COALESCE(referral_commission_percent, 0), COALESCE(referral_commission_amount, 0),
+	to_char(warranty_start_date, 'YYYY-MM-DD'), COALESCE(warranty_months, 12),
+	to_char(warranty_end_date, 'YYYY-MM-DD'), COALESCE(stage_note, '')
+`
+
+func scanProjectRow(row pgx.Row, p *domain.Project) error {
+	return row.Scan(
+		&p.ID, &p.Name, &p.SourceFileName, &p.ImportStatus, &p.CreatedAt, &p.UpdatedAt,
+		&p.VatRate, &p.Status,
+		&p.Stage, &p.LeadSource, &p.ClientName, &p.ClientPhone, &p.ObjectAddress,
+		&p.ManagerName, &p.DesignerName, &p.ArchitectName, &p.EstimatorName, &p.ForemanName, &p.SupplyManagerName,
+		&p.ManagerCommissionPercent, &p.ManagerCommissionAmount,
+		&p.ReferralPartnerName, &p.ReferralCommissionPercent, &p.ReferralCommissionAmount,
+		&p.WarrantyStartDate, &p.WarrantyMonths, &p.WarrantyEndDate, &p.StageNote,
+	)
+}
+
+func (r *PostgresProjectRepository) ListProjects(ctx context.Context) ([]*domain.Project, error) {
+	// Автоматически закрываем объекты на гарантии, если срок гарантии истёк
+	_, _ = r.pool.Exec(ctx, `
+		UPDATE projects
+		SET stage = 'closed', updated_at = now()
+		WHERE stage = 'warranty'
+		  AND warranty_end_date IS NOT NULL
+		  AND warranty_end_date < CURRENT_DATE
 	`)
 
+	rows, err := r.pool.Query(ctx, `SELECT `+projectSelectColumns+` FROM projects ORDER BY created_at DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -166,21 +186,11 @@ func (r *PostgresProjectRepository) ListProjects(
 	var projects []*domain.Project
 	for rows.Next() {
 		var p domain.Project
-		if err := rows.Scan(
-			&p.ID,
-			&p.Name,
-			&p.SourceFileName,
-			&p.ImportStatus,
-			&p.CreatedAt,
-			&p.UpdatedAt,
-			&p.VatRate,
-			&p.Status,
-		); err != nil {
+		if err := scanProjectRow(rows, &p); err != nil {
 			return nil, err
 		}
 		projects = append(projects, &p)
 	}
-
 	return projects, nil
 }
 
@@ -190,28 +200,8 @@ func (r *PostgresProjectRepository) GetProjectByID(
 ) (*domain.Project, error) {
 	var p domain.Project
 
-	err := r.pool.QueryRow(ctx, `
-		SELECT id,
-		       name,
-		       source_file_name,
-		       import_status,
-		       created_at,
-		       updated_at,
-		       COALESCE(vat_rate, 0),
-		       COALESCE(status, 'draft')
-		FROM projects
-		WHERE id = $1
-	`, id).Scan(
-		&p.ID,
-		&p.Name,
-		&p.SourceFileName,
-		&p.ImportStatus,
-		&p.CreatedAt,
-		&p.UpdatedAt,
-		&p.VatRate,
-		&p.Status,
-	)
-	if err != nil {
+	row := r.pool.QueryRow(ctx, `SELECT `+projectSelectColumns+` FROM projects WHERE id = $1`, id)
+	if err := scanProjectRow(row, &p); err != nil {
 		return nil, err
 	}
 

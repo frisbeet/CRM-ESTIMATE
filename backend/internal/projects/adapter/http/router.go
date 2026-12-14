@@ -77,4 +77,22 @@ func (h *ProjectHandler) RegisterRoutes(router *gin.Engine) {
 	router.GET("/projects/:id/supply/deliveries", h.ListSupplyDeliveries)
 	router.POST("/projects/:id/supply/deliveries", h.CreateSupplyDelivery)
 	router.DELETE("/supply/deliveries/:delId", h.DeleteSupplyDelivery)
+
+	// CRM-воронка, комиссии, гарантия и канбан-задачи
+	router.POST("/projects/lead", h.CreateLeadProject)
+	router.PUT("/projects/:id/crm", h.UpdateProjectCRM)
+	router.POST("/projects/:id/stage", h.TransitionProjectStage)
+	router.GET("/projects/:id/stage-logs", h.ListProjectStageLogs)
+	router.GET("/projects/:id/tasks", h.ListProjectTasks)
+	router.POST("/projects/:id/tasks", h.CreateProjectTask)
+	router.POST("/projects/:id/tasks/generate-from-schedule", h.GenerateTasksFromSchedule)
+	router.PUT("/tasks/:taskId", h.UpdateProjectTask)
+	router.DELETE("/tasks/:taskId", h.DeleteProjectTask)
+
+	// Файлы, чертежи, фото по этапам и импорт сметы в существующий проект
+	router.POST("/projects/:id/files", h.UploadProjectFiles)
+	router.GET("/projects/:id/files", h.ListProjectFiles)
+	router.GET("/files/:fileId", h.DownloadProjectFile)
+	router.DELETE("/files/:fileId", h.DeleteProjectFile)
+	router.POST("/projects/:id/import-excel", h.ImportExcelIntoExistingProject)
 }

@@ -97,4 +97,22 @@ type ProjectRepository interface {
 	ListSupplyDeliveries(ctx context.Context, projectID uuid.UUID, itemID *uuid.UUID) ([]*domain.SupplyDelivery, error)
 	CreateSupplyDelivery(ctx context.Context, del *domain.SupplyDelivery) error
 	DeleteSupplyDelivery(ctx context.Context, delID uuid.UUID) error
+
+	// CRM-воронка, комиссии, гарантия и задачи
+	CreateLeadProject(ctx context.Context, p *domain.Project) error
+	UpdateProjectCRM(ctx context.Context, p *domain.Project) error
+	TransitionProjectStage(ctx context.Context, projectID uuid.UUID, toStage, reason, authorName string, warrantyStart *string, warrantyMonths int) (*domain.Project, error)
+	ListProjectStageLogs(ctx context.Context, projectID uuid.UUID) ([]*domain.ProjectStageLog, error)
+	ListProjectTasks(ctx context.Context, projectID uuid.UUID) ([]*domain.ProjectTask, error)
+	CreateProjectTask(ctx context.Context, t *domain.ProjectTask) error
+	UpdateProjectTask(ctx context.Context, t *domain.ProjectTask) error
+	DeleteProjectTask(ctx context.Context, taskID uuid.UUID) error
+	GenerateTasksFromSchedule(ctx context.Context, projectID uuid.UUID) (int, error)
+
+	// Файлы, чертежи, фото по этапам и импорт сметы в существующий проект
+	AddProjectFile(ctx context.Context, f *domain.ProjectFile) error
+	ListProjectFiles(ctx context.Context, projectID uuid.UUID) ([]*domain.ProjectFile, error)
+	GetProjectFileByID(ctx context.Context, fileID uuid.UUID) (*domain.ProjectFile, error)
+	DeleteProjectFile(ctx context.Context, fileID uuid.UUID) error
+	ImportSectionsIntoProject(ctx context.Context, projectID uuid.UUID, sections []*domain.Section) error
 }

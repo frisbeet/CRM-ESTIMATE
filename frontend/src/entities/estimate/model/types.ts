@@ -160,3 +160,51 @@ export interface SupplyItemOverview {
   budget_variance: number
 }
 
+export interface ProjectStageLog {
+  id: string
+  project_id: string
+  from_stage: string
+  to_stage: string
+  reason: string
+  author_name: string
+  created_at: string
+}
+
+export interface TaskChecklistItem {
+  id: string
+  text: string
+  done: boolean
+}
+
+export interface ProjectTask {
+  id: string
+  project_id: string
+  section_id?: string | null
+  item_id?: string | null
+  contractor_id?: string | null
+  assignee_role: string
+  assignee_name: string
+  title: string
+  description: string
+  status: "todo" | "in_progress" | "review" | "done"
+  priority: "normal" | "high" | "urgent"
+  due_date?: string | null
+  checklist: TaskChecklistItem[]
+  position: number
+  created_at: string
+}
+
+export interface ProjectFile {
+  id: string
+  project_id: string
+  stage: string
+  category: string
+  file_name: string
+  content_type: string
+  file_size: number
+  comment: string
+  created_at: string
+}
+
+
+

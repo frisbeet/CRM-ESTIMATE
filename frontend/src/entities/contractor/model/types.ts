@@ -15,3 +15,16 @@ export interface Contractor {
   phone?: string
   specialty?: string
 }
+
+export interface ProjectFile {
+  id: string
+  project_id: string
+  stage: string
+  category: string
+  file_name: string
+  content_type: string
+  file_size: number
+  comment: string
+  created_at: string
+}
+
