@@ -38,6 +38,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logoutUser = () => {
+    localStorage.removeItem("crm_estimate_active_project_id");
     setStoredToken(null);
     setUser(null);
   };

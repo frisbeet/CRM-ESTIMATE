@@ -102,4 +102,5 @@ func (h *ProjectHandler) RegisterRoutes(router *gin.Engine) {
 	router.POST("/users", h.CreateUser)
 	router.PUT("/users/:id", h.UpdateUser)
 	router.GET("/tasks/my", h.ListMyTasks)
+	router.PUT("/files/:fileId/status", h.UpdateProjectFileStatus)
 }

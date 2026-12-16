@@ -10,6 +10,10 @@ import {
   isUserInvolvedInProject,
 } from "../model/crmStages";
 import { CrmCardItem } from "./CrmCardItem";
+import {
+  ExecutiveDashboardBar,
+  type StageGroupFilter,
+} from "./ExecutiveDashboardBar";
 import { ProjectCrmModal } from "./ProjectCrmModal";
 import { StageTransitionModal } from "./StageTransitionModal";
 
@@ -30,6 +34,7 @@ export function CompanyFunnelKanban({
   const [onlyMine, setOnlyMine] = useState<boolean>(
     () => user?.role !== "admin",
   );
+  const [stageGroup, setStageGroup] = useState<StageGroupFilter>("ALL");
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
@@ -43,10 +48,45 @@ export function CompanyFunnelKanban({
     targetStage: ProjectStage;
   } | null>(null);
 
-  const filteredProjects = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const myAccessibleProjects = useMemo(() => {
     return projects.filter((p) => {
       if (onlyMine && user && !isUserInvolvedInProject(p, user)) return false;
+      return true;
+    });
+  }, [projects, onlyMine, user]);
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return myAccessibleProjects.filter((p) => {
+      const st = p.stage || "lead";
+      if (
+        stageGroup === "PRE_ESTIMATE" &&
+        ![
+          "lead",
+          "measurement",
+          "design",
+          "architecture",
+          "client_approval",
+        ].includes(st)
+      ) {
+        return false;
+      }
+      if (
+        stageGroup === "ESTIMATION" &&
+        !["estimation", "optimization", "contract"].includes(st)
+      ) {
+        return false;
+      }
+      if (
+        stageGroup === "CONSTRUCTION" &&
+        !["construction", "handover"].includes(st)
+      ) {
+        return false;
+      }
+      if (stageGroup === "WARRANTY" && st !== "warranty") {
+        return false;
+      }
+
       if (roleFilter === "DESIGN" && !p.designer_name) return false;
       if (roleFilter === "ARCH" && !p.architect_name) return false;
       if (roleFilter === "EST" && !p.estimator_name) return false;
@@ -60,7 +100,35 @@ export function CompanyFunnelKanban({
       }
       return true;
     });
-  }, [projects, onlyMine, user, roleFilter, searchQuery]);
+  }, [myAccessibleProjects, stageGroup, roleFilter, searchQuery]);
+
+  const visibleStages = useMemo(() => {
+    if (stageGroup === "PRE_ESTIMATE") {
+      return CRM_STAGES.filter((s) =>
+        [
+          "lead",
+          "measurement",
+          "design",
+          "architecture",
+          "client_approval",
+        ].includes(s.id),
+      );
+    }
+    if (stageGroup === "ESTIMATION") {
+      return CRM_STAGES.filter((s) =>
+        ["estimation", "optimization", "contract"].includes(s.id),
+      );
+    }
+    if (stageGroup === "CONSTRUCTION") {
+      return CRM_STAGES.filter((s) =>
+        ["construction", "handover"].includes(s.id),
+      );
+    }
+    if (stageGroup === "WARRANTY") {
+      return CRM_STAGES.filter((s) => ["warranty", "closed"].includes(s.id));
+    }
+    return CRM_STAGES;
+  }, [stageGroup]);
 
   const openForward = (proj: Project, explicitTarget?: ProjectStage) => {
     const next = explicitTarget
@@ -109,7 +177,7 @@ export function CompanyFunnelKanban({
           alignItems: "center",
           flexWrap: "wrap",
           gap: 12,
-          marginBottom: 16,
+          marginBottom: 14,
         }}
       >
         <div>
@@ -117,8 +185,8 @@ export function CompanyFunnelKanban({
             🏗️ Воронка объектов строительной компании
           </h1>
           <div style={{ fontSize: 13, color: "#475569" }}>
-            Дизайнер и проектировщик ведут свои объекты от замера/проекта до
-            авторского надзора на стройке
+            Нажмите на плитку-сводку ниже, чтобы быстро отфильтровать нужные
+            этапы без лишней прокрутки
           </div>
         </div>
 
@@ -164,6 +232,11 @@ export function CompanyFunnelKanban({
         </div>
       </div>
 
+      <ExecutiveDashboardBar
+        projects={myAccessibleProjects}
+        activeGroup={stageGroup}
+        onSelectGroup={setStageGroup}
+      />
       <div
         style={{
           display: "flex",
@@ -235,6 +308,7 @@ export function CompanyFunnelKanban({
           }}
         />
       </div>
+
       <div
         style={{
           display: "flex",
@@ -244,7 +318,7 @@ export function CompanyFunnelKanban({
           alignItems: "flex-start",
         }}
       >
-        {CRM_STAGES.map((stageMeta) => {
+        {visibleStages.map((stageMeta) => {
           const colProjects = filteredProjects.filter(
             (p) => (p.stage || "lead") === stageMeta.id,
           );

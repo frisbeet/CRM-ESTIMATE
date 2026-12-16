@@ -123,5 +123,7 @@ type ProjectRepository interface {
 	CreateUser(ctx context.Context, u *domain.User) error
 	UpdateUser(ctx context.Context, u *domain.User) error
 	ListMyTasks(ctx context.Context, userID uuid.UUID, fullName string) ([]*domain.MyTaskItem, error)
+	UpdateProjectFileStatus(ctx context.Context, fileID uuid.UUID, versionStatus string) error
+
 }
 

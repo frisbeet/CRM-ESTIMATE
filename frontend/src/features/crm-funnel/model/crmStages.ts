@@ -191,8 +191,6 @@ export function getResponsibleNameForStage(p: Project): string {
 
 export function isUserInvolvedInProject(p: Project, user: User): boolean {
   if (user.role === "admin") return true;
-  const normUser = user.full_name.trim().toLowerCase();
-  if (!normUser) return false;
 
   const assignedNames = [
     p.manager_name,
@@ -204,6 +202,12 @@ export function isUserInvolvedInProject(p: Project, user: User): boolean {
   ]
     .filter(Boolean)
     .map((n) => n!.trim().toLowerCase());
+
+  // Если у заявки ещё не назначен ни один ответственный — показываем её, чтобы не потерялась
+  if (assignedNames.length === 0) return true;
+
+  const normUser = user.full_name.trim().toLowerCase();
+  if (!normUser) return true;
 
   return assignedNames.includes(normUser);
 }

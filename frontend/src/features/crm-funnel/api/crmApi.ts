@@ -90,12 +90,18 @@ export const crmApi = {
   uploadProjectFiles: (
     projectId: string,
     files: File[],
-    meta: { stage: string; category: string; comment: string },
+    meta: {
+      stage: string;
+      category: string;
+      version_status: string;
+      comment: string;
+    },
   ) => {
     const formData = new FormData();
     files.forEach((f) => formData.append("files", f));
     formData.append("stage", meta.stage);
     formData.append("category", meta.category);
+    formData.append("version_status", meta.version_status);
     formData.append("comment", meta.comment);
     return fetch(`${API_URL}/projects/${projectId}/files`, {
       method: "POST",
@@ -104,6 +110,15 @@ export const crmApi = {
       handleResponse<ProjectFile[]>(r, "Не удалось загрузить файлы"),
     );
   },
+
+  updateProjectFileStatus: (fileId: string, versionStatus: string) =>
+    fetch(`${API_URL}/files/${fileId}/status`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version_status: versionStatus }),
+    }).then((r) =>
+      handleResponse<void>(r, "Не удалось обновить статус версии файла"),
+    ),
 
   getProjectFileUrl: (fileId: string) => `${API_URL}/files/${fileId}`,
 

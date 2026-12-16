@@ -42,6 +42,14 @@ func (h *ProjectHandler) UploadProjectFiles(c *gin.Context) {
 	if category == "" {
 		category = "other"
 	}
+
+	versionStatus := strings.TrimSpace(c.PostForm("version_status"))
+	if versionStatus == "" {
+		versionStatus = "draft"
+	}
+
+
+	
 	comment := strings.TrimSpace(c.PostForm("comment"))
 
 	projectDir := filepath.Join(uploadsBaseDir, projectID.String())
@@ -67,17 +75,19 @@ func (h *ProjectHandler) UploadProjectFiles(c *gin.Context) {
 		}
 
 		pf := &domain.ProjectFile{
-			ID:          fileID,
-			ProjectID:   projectID,
-			Stage:       stage,
-			Category:    category,
-			FileName:    safeName,
-			StoredPath:  storedPath,
-			ContentType: ct,
-			FileSize:    fh.Size,
-			Comment:     comment,
-			CreatedAt:   time.Now().UTC(),
+			ID:            fileID,
+			ProjectID:     projectID,
+			Stage:         stage,
+			Category:      category,
+			VersionStatus: versionStatus,
+			FileName:      safeName,
+			StoredPath:    storedPath,
+			ContentType:   ct,
+			FileSize:      fh.Size,
+			Comment:       comment,
+			CreatedAt:     time.Now().UTC(),
 		}
+
 
 		if err := h.repo.AddProjectFile(c.Request.Context(), pf); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -172,3 +182,23 @@ func (h *ProjectHandler) ImportExcelIntoExistingProject(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, updatedProject)
 }
+
+func (h *ProjectHandler) UpdateProjectFileStatus(c *gin.Context) {
+	fileID, ok := parseUUID(c, "fileId", "invalid file id")
+	if !ok {
+		return
+	}
+	var req struct {
+		VersionStatus string `json:"version_status"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.VersionStatus) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "version_status is required"})
+		return
+	}
+	if err := h.repo.UpdateProjectFileStatus(c.Request.Context(), fileID, strings.TrimSpace(req.VersionStatus)); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.Status(http.StatusOK)
+}
+

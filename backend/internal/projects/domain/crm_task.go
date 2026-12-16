@@ -41,14 +41,16 @@ type ProjectTask struct {
 }
 
 type ProjectFile struct {
-	ID          uuid.UUID `json:"id"`
-	ProjectID   uuid.UUID `json:"project_id"`
-	Stage       string    `json:"stage"`
-	Category    string    `json:"category"`
-	FileName    string    `json:"file_name"`
-	StoredPath  string    `json:"-"`
-	ContentType string    `json:"content_type"`
-	FileSize    int64     `json:"file_size"`
-	Comment     string    `json:"comment"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID            uuid.UUID `json:"id"`
+	ProjectID     uuid.UUID `json:"project_id"`
+	Stage         string    `json:"stage"`
+	Category      string    `json:"category"`
+	VersionStatus string    `json:"version_status"`
+	FileName      string    `json:"file_name"`
+	StoredPath    string    `json:"-"`
+	ContentType   string    `json:"content_type"`
+	FileSize      int64     `json:"file_size"`
+	Comment       string    `json:"comment"`
+	CreatedAt     time.Time `json:"created_at"`
 }
+

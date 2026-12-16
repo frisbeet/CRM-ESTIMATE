@@ -5,6 +5,7 @@ export function LoginPage() {
   const { loginUser } = useAuth();
   const [login, setLogin] = useState("admin");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -110,21 +111,49 @@ export function LoginPage() {
             >
               Пароль
             </label>
-            <input
-              required
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Введите пароль"
+            <div
               style={{
-                width: "100%",
-                boxSizing: "border-box",
-                padding: "9px 11px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                fontSize: 14,
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
               }}
-            />
+            >
+              <input
+                required
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Введите пароль"
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: "9px 38px 9px 11px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 14,
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                title={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                style={{
+                  position: "absolute",
+                  right: 8,
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: 16,
+                  padding: 4,
+                  color: "#64748b",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {showPassword ? "🙈" : "👁️"}
+              </button>
+            </div>
           </div>
 
           <button

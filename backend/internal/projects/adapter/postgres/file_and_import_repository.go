@@ -9,12 +9,15 @@ import (
 )
 
 func (r *PostgresProjectRepository) AddProjectFile(ctx context.Context, f *domain.ProjectFile) error {
+	if f.VersionStatus == "" {
+		f.VersionStatus = "draft"
+	}
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO project_files (
-			id, project_id, stage, category, file_name, stored_path, content_type, file_size, comment, created_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			id, project_id, stage, category, version_status, file_name, stored_path, content_type, file_size, comment, created_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 	`,
-		f.ID, f.ProjectID, f.Stage, f.Category, f.FileName, f.StoredPath,
+		f.ID, f.ProjectID, f.Stage, f.Category, f.VersionStatus, f.FileName, f.StoredPath,
 		f.ContentType, f.FileSize, f.Comment, f.CreatedAt,
 	)
 	return err
@@ -22,10 +25,17 @@ func (r *PostgresProjectRepository) AddProjectFile(ctx context.Context, f *domai
 
 func (r *PostgresProjectRepository) ListProjectFiles(ctx context.Context, projectID uuid.UUID) ([]*domain.ProjectFile, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, project_id, stage, category, file_name, stored_path, content_type, file_size, comment, created_at
+		SELECT id, project_id, stage, category, COALESCE(version_status, 'draft'), file_name, stored_path, content_type, file_size, comment, created_at
 		FROM project_files
 		WHERE project_id = $1
-		ORDER BY created_at DESC
+		ORDER BY
+			CASE COALESCE(version_status, 'draft')
+				WHEN 'approved' THEN 1
+				WHEN 'revised' THEN 2
+				WHEN 'draft' THEN 3
+				ELSE 4
+			END ASC,
+			created_at DESC
 	`, projectID)
 	if err != nil {
 		return nil, err
@@ -36,7 +46,7 @@ func (r *PostgresProjectRepository) ListProjectFiles(ctx context.Context, projec
 	for rows.Next() {
 		var f domain.ProjectFile
 		if err := rows.Scan(
-			&f.ID, &f.ProjectID, &f.Stage, &f.Category, &f.FileName,
+			&f.ID, &f.ProjectID, &f.Stage, &f.Category, &f.VersionStatus, &f.FileName,
 			&f.StoredPath, &f.ContentType, &f.FileSize, &f.Comment, &f.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -49,17 +59,22 @@ func (r *PostgresProjectRepository) ListProjectFiles(ctx context.Context, projec
 func (r *PostgresProjectRepository) GetProjectFileByID(ctx context.Context, fileID uuid.UUID) (*domain.ProjectFile, error) {
 	var f domain.ProjectFile
 	err := r.pool.QueryRow(ctx, `
-		SELECT id, project_id, stage, category, file_name, stored_path, content_type, file_size, comment, created_at
+		SELECT id, project_id, stage, category, COALESCE(version_status, 'draft'), file_name, stored_path, content_type, file_size, comment, created_at
 		FROM project_files
 		WHERE id = $1
 	`, fileID).Scan(
-		&f.ID, &f.ProjectID, &f.Stage, &f.Category, &f.FileName,
+		&f.ID, &f.ProjectID, &f.Stage, &f.Category, &f.VersionStatus, &f.FileName,
 		&f.StoredPath, &f.ContentType, &f.FileSize, &f.Comment, &f.CreatedAt,
 	)
 	if err != nil {
 		return nil, err
 	}
 	return &f, nil
+}
+
+func (r *PostgresProjectRepository) UpdateProjectFileStatus(ctx context.Context, fileID uuid.UUID, versionStatus string) error {
+	_, err := r.pool.Exec(ctx, `UPDATE project_files SET version_status = $1 WHERE id = $2`, versionStatus, fileID)
+	return err
 }
 
 func (r *PostgresProjectRepository) DeleteProjectFile(ctx context.Context, fileID uuid.UUID) error {
@@ -142,5 +157,7 @@ func (r *PostgresProjectRepository) ImportSectionsIntoProject(
 	}
 
 	_, _ = tx.Exec(ctx, `UPDATE projects SET updated_at = now() WHERE id = $1`, projectID)
-	return tx.Commit(ctx)
+	return tx.Commit(ctx)	
 }
+
+

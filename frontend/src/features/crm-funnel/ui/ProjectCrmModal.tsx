@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { estimateApi } from "../../../api/estimateApi";
+import { useAuth } from "../../auth/model/AuthContext";
 import type {
   Project,
   ProjectStage,
@@ -43,6 +44,7 @@ export function ProjectCrmModal({
   onOpenEstimate,
 }: ProjectCrmModalProps) {
   const isNew = !project;
+  const { user } = useAuth();
 
   const [name, setName] = useState("");
   const [stage, setStage] = useState<ProjectStage>("lead");
@@ -72,7 +74,18 @@ export function ProjectCrmModal({
       setClientName("");
       setClientPhone("");
       setObjectAddress("");
-      setTeam(EMPTY_TEAM_STATE);
+      setTeam({
+        ...EMPTY_TEAM_STATE,
+        managerName:
+          user?.role === "manager" || user?.role === "admin"
+            ? user.full_name
+            : "",
+        designerName: user?.role === "designer" ? user.full_name : "",
+        architectName: user?.role === "architect" ? user.full_name : "",
+        estimatorName: user?.role === "estimator" ? user.full_name : "",
+        foremanName: user?.role === "foreman" ? user.full_name : "",
+        supplyManagerName: user?.role === "supply" ? user.full_name : "",
+      });
       setStageNote("");
       setLogs([]);
       return;

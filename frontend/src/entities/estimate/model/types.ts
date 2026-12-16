@@ -204,4 +204,5 @@ export interface ProjectFile {
   file_size: number;
   comment: string;
   created_at: string;
+  version_status: "draft" | "revised" | "approved" | "outdated";
 }
