@@ -1,25 +1,25 @@
-import { useState } from "react"
-import { formatMoney } from "../../../utils/estimateCalculations"
+import { useState } from "react";
+import { formatMoney } from "../../../utils/estimateCalculations";
 
 interface SectionCardHeaderProps {
-  sectionId: string
-  sectionName: string
-  sectionIndex: number
-  itemsCount: number
-  effectiveCollapsed: boolean
-  isProjectLocked: boolean
-  isFiltering: boolean
-  parentWorkIds: string[]
-  areAllWorksExpanded: boolean
-  sectionCost: number
-  sectionTotal: number
-  onDragStart: () => void
-  onToggleCollapse: (sectionId: string) => void
-  onToggleAllWorks: (workIds: string[], expand: boolean) => void
-  onRenameSection: (sectionId: string, newName: string) => void
-  onDuplicateSection: (sectionId: string) => void
-  onDeleteSection: (sectionId: string, sectionName: string) => void
-  onLockedAttempt: (message: string) => void
+  sectionId: string;
+  sectionName: string;
+  sectionIndex: number;
+  itemsCount: number;
+  effectiveCollapsed: boolean;
+  isProjectLocked: boolean;
+  isFiltering: boolean;
+  parentWorkIds: string[];
+  areAllWorksExpanded: boolean;
+  sectionCost: number;
+  sectionTotal: number;
+  onDragStart: () => void;
+  onToggleCollapse: (sectionId: string) => void;
+  onToggleAllWorks: (workIds: string[], expand: boolean) => void;
+  onRenameSection: (sectionId: string, newName: string) => void;
+  onDuplicateSection: (sectionId: string) => void;
+  onDeleteSection: (sectionId: string, sectionName: string) => void;
+  onLockedAttempt: (message: string) => void;
 }
 
 export function SectionCardHeader({
@@ -40,20 +40,20 @@ export function SectionCardHeader({
   onRenameSection,
   onDuplicateSection,
   onDeleteSection,
-  onLockedAttempt
+  onLockedAttempt,
 }: SectionCardHeaderProps) {
-  const [isEditingName, setIsEditingName] = useState(false)
-  const [draftName, setDraftName] = useState(sectionName)
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [draftName, setDraftName] = useState(sectionName);
 
   const handleSaveName = () => {
-    const trimmed = draftName.trim()
-    setIsEditingName(false)
+    const trimmed = draftName.trim();
+    setIsEditingName(false);
     if (trimmed && trimmed !== sectionName) {
-      onRenameSection(sectionId, trimmed)
+      onRenameSection(sectionId, trimmed);
     } else {
-      setDraftName(sectionName)
+      setDraftName(sectionName);
     }
-  }
+  };
 
   return (
     <div
@@ -64,13 +64,26 @@ export function SectionCardHeader({
         justifyContent: "space-between",
         alignItems: "center",
         gap: 12,
-        marginBottom: effectiveCollapsed ? 0 : 8
+        marginBottom: effectiveCollapsed ? 0 : 8,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          minWidth: 0,
+          flexWrap: "wrap",
+        }}
+      >
         {!isProjectLocked && (
           <span
-            style={{ cursor: "grab", fontSize: 18, color: "#94a3b8", userSelect: "none" }}
+            style={{
+              cursor: "grab",
+              fontSize: 18,
+              color: "#94a3b8",
+              userSelect: "none",
+            }}
             title="Потяните за шапку, чтобы поменять разделы местами"
           >
             ⠿
@@ -92,7 +105,7 @@ export function SectionCardHeader({
             color: "#0f172a",
             fontWeight: 700,
             cursor: "pointer",
-            flexShrink: 0
+            flexShrink: 0,
           }}
         >
           {effectiveCollapsed ? "▸" : "▾"}
@@ -109,8 +122,8 @@ export function SectionCardHeader({
               onChange={(e) => setDraftName(e.target.value)}
               onBlur={handleSaveName}
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleSaveName()
-                if (e.key === "Escape") setIsEditingName(false)
+                if (e.key === "Enter") handleSaveName();
+                if (e.key === "Escape") setIsEditingName(false);
               }}
               style={{
                 fontSize: 17,
@@ -118,7 +131,7 @@ export function SectionCardHeader({
                 padding: "4px 8px",
                 borderRadius: 4,
                 border: "1px solid #2563eb",
-                minWidth: 280
+                minWidth: 280,
               }}
             />
           </div>
@@ -126,18 +139,18 @@ export function SectionCardHeader({
           <h2
             onDoubleClick={() => {
               if (!isProjectLocked) {
-                setDraftName(sectionName)
-                setIsEditingName(true)
+                setDraftName(sectionName);
+                setIsEditingName(true);
               } else {
                 onLockedAttempt(
-                  "Смета в статусе «В работе». Переключите на «В разработке», чтобы переименовать раздел."
-                )
+                  "Смета в статусе «В работе». Переключите на «В разработке», чтобы переименовать раздел.",
+                );
               }
             }}
             style={{
               margin: 0,
               fontSize: 17,
-              cursor: isProjectLocked ? "default" : "pointer"
+              cursor: isProjectLocked ? "default" : "pointer",
             }}
           >
             Раздел {sectionIndex + 1}. {sectionName} {!isProjectLocked && "✎"}{" "}
@@ -149,7 +162,9 @@ export function SectionCardHeader({
 
         {parentWorkIds.length > 0 && !isFiltering && (
           <button
-            onClick={() => onToggleAllWorks(parentWorkIds, !areAllWorksExpanded)}
+            onClick={() =>
+              onToggleAllWorks(parentWorkIds, !areAllWorksExpanded)
+            }
             style={{
               padding: "3px 8px",
               fontSize: 12,
@@ -158,10 +173,12 @@ export function SectionCardHeader({
               backgroundColor: "#e0f2fe",
               border: "1px solid #bae6fd",
               borderRadius: 5,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
-            {areAllWorksExpanded ? "⊟ Свернуть ресурсы" : "⊞ Развернуть ресурсы"}
+            {areAllWorksExpanded
+              ? "⊟ Свернуть ресурсы"
+              : "⊞ Развернуть ресурсы"}
           </button>
         )}
 
@@ -176,7 +193,7 @@ export function SectionCardHeader({
                 backgroundColor: "#f1f5f9",
                 border: "1px solid #cbd5e1",
                 borderRadius: 5,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               ⧉ Копия раздела
@@ -191,7 +208,7 @@ export function SectionCardHeader({
                 backgroundColor: "#fee2e2",
                 border: "1px solid #fecaca",
                 borderRadius: 5,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               Удалить раздел
@@ -212,5 +229,5 @@ export function SectionCardHeader({
         </span>
       </div>
     </div>
-  )
+  );
 }

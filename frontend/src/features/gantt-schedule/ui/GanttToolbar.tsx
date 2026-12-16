@@ -1,22 +1,22 @@
-import { useState } from "react"
-import type { Contractor } from "../../../types/estimate"
+import { useState } from "react";
+import type { Contractor } from "../../../types/estimate";
 
 interface GanttToolbarProps {
-  projectName: string
-  contractors: Contractor[]
-  selectedContractorId: string
-  dayWidth: number
-  isCalculating: boolean
-  isSaving: boolean
-  pendingCount: number
-  isProjectLocked: boolean
-  onContractorChange: (id: string) => void
-  onDayWidthChange: (width: number) => void
-  onAutoCalculate: (startDate: string) => void
-  onApplyChanges: () => void
-  onDiscardChanges: () => void
-  onBackToProjects: () => void
-  onBackToEstimate: () => void
+  projectName: string;
+  contractors: Contractor[];
+  selectedContractorId: string;
+  dayWidth: number;
+  isCalculating: boolean;
+  isSaving: boolean;
+  pendingCount: number;
+  isProjectLocked: boolean;
+  onContractorChange: (id: string) => void;
+  onDayWidthChange: (width: number) => void;
+  onAutoCalculate: (startDate: string) => void;
+  onApplyChanges: () => void;
+  onDiscardChanges: () => void;
+  onBackToProjects: () => void;
+  onBackToEstimate: () => void;
 }
 
 export function GanttToolbar({
@@ -34,11 +34,11 @@ export function GanttToolbar({
   onApplyChanges,
   onDiscardChanges,
   onBackToProjects,
-  onBackToEstimate
+  onBackToEstimate,
 }: GanttToolbarProps) {
   const [baseStartDate, setBaseStartDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+    new Date().toISOString().slice(0, 10),
+  );
 
   return (
     <div style={{ marginBottom: 16 }}>
@@ -50,7 +50,7 @@ export function GanttToolbar({
           alignItems: "center",
           flexWrap: "wrap",
           gap: 10,
-          marginBottom: 12
+          marginBottom: 12,
         }}
       >
         <div style={{ display: "flex", gap: 10 }}>
@@ -62,7 +62,7 @@ export function GanttToolbar({
               cursor: "pointer",
               borderRadius: 6,
               border: "1px solid #cbd5e1",
-              backgroundColor: "#f8fafc"
+              backgroundColor: "#f8fafc",
             }}
           >
             ← К списку проектов
@@ -78,14 +78,22 @@ export function GanttToolbar({
               cursor: "pointer",
               borderRadius: 6,
               border: "1px solid #bfdbfe",
-              backgroundColor: "#eff6ff"
+              backgroundColor: "#eff6ff",
             }}
           >
             📝 Вернуться в смету
           </button>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "#475569" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            fontSize: 12,
+            color: "#475569",
+          }}
+        >
           <span>👷 Трудочасы (Люди)</span>
           <span>📦 Материалы</span>
           <span>🚜 Механизмы</span>
@@ -104,7 +112,7 @@ export function GanttToolbar({
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: 14
+          gap: 14,
         }}
       >
         <div>
@@ -118,7 +126,14 @@ export function GanttToolbar({
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+          }}
+        >
           {pendingCount > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button
@@ -133,7 +148,7 @@ export function GanttToolbar({
                   border: "none",
                   borderRadius: 6,
                   cursor: isSaving ? "default" : "pointer",
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.1)"
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
                 }}
               >
                 {isSaving ? "Сохраняем..." : `✅ Применить (${pendingCount})`}
@@ -150,7 +165,7 @@ export function GanttToolbar({
                   backgroundColor: "#fee2e2",
                   border: "1px solid #fecaca",
                   borderRadius: 6,
-                  cursor: isSaving ? "default" : "pointer"
+                  cursor: isSaving ? "default" : "pointer",
                 }}
               >
                 ↩ Отменить
@@ -166,7 +181,7 @@ export function GanttToolbar({
               fontSize: 13,
               border: "1px solid #cbd5e1",
               borderRadius: 6,
-              backgroundColor: "#fff"
+              backgroundColor: "#fff",
             }}
           >
             <option value="ALL">Все подрядчики</option>
@@ -187,7 +202,7 @@ export function GanttToolbar({
               fontSize: 13,
               border: "1px solid #cbd5e1",
               borderRadius: 6,
-              backgroundColor: "#fff"
+              backgroundColor: "#fff",
             }}
           >
             <option value={42}>Масштаб: Дни (крупно)</option>
@@ -204,7 +219,7 @@ export function GanttToolbar({
                 padding: "4px 8px",
                 backgroundColor: "#fff",
                 border: "1px solid #cbd5e1",
-                borderRadius: 6
+                borderRadius: 6,
               }}
             >
               <span style={{ fontSize: 12, color: "#64748b" }}>Старт с:</span>
@@ -216,7 +231,7 @@ export function GanttToolbar({
                   border: "none",
                   fontSize: 13,
                   color: "#0f172a",
-                  outline: "none"
+                  outline: "none",
                 }}
               />
               <button
@@ -228,10 +243,11 @@ export function GanttToolbar({
                   fontSize: 13,
                   fontWeight: 600,
                   color: "#fff",
-                  backgroundColor: isCalculating || isSaving ? "#94a3b8" : "#2563eb",
+                  backgroundColor:
+                    isCalculating || isSaving ? "#94a3b8" : "#2563eb",
                   border: "none",
                   borderRadius: 5,
-                  cursor: isCalculating || isSaving ? "default" : "pointer"
+                  cursor: isCalculating || isSaving ? "default" : "pointer",
                 }}
               >
                 {isCalculating ? "Считаем..." : "⚡ Авторасчёт по трудочасам"}
@@ -241,5 +257,5 @@ export function GanttToolbar({
         </div>
       </div>
     </div>
-  )
+  );
 }

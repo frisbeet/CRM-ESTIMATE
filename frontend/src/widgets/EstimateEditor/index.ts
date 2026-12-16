@@ -1,1 +1,1 @@
-export { EstimateEditorView } from "./ui/EstimateEditorView"
+export { EstimateEditorView } from "./ui/EstimateEditorView";

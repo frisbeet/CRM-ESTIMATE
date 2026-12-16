@@ -1,19 +1,19 @@
-import type { Project } from "../../../types/estimate"
-import { formatMoney } from "../../../utils/estimateCalculations"
+import type { Project } from "../../../types/estimate";
+import { formatMoney } from "../../../utils/estimateCalculations";
 import {
   getNextStageMeta,
   getPreviousStages,
   getResponsibleNameForStage,
-  getWarrantyRemainingDays
-} from "../model/crmStages"
+  getWarrantyRemainingDays,
+} from "../model/crmStages";
 
 interface CrmCardItemProps {
-  project: Project
-  onDragStart: (projectId: string) => void
-  onSelectProject: (projectId: string) => void
-  onOpenCard: (project: Project) => void
-  onOpenForward: (project: Project) => void
-  onOpenBackward: (project: Project) => void
+  project: Project;
+  onDragStart: (projectId: string) => void;
+  onSelectProject: (projectId: string) => void;
+  onOpenCard: (project: Project) => void;
+  onOpenForward: (project: Project) => void;
+  onOpenBackward: (project: Project) => void;
 }
 
 export function CrmCardItem({
@@ -22,14 +22,17 @@ export function CrmCardItem({
   onSelectProject,
   onOpenCard,
   onOpenForward,
-  onOpenBackward
+  onOpenBackward,
 }: CrmCardItemProps) {
   const agentCost =
-    (proj.manager_commission_amount || 0) + (proj.referral_commission_amount || 0)
+    (proj.manager_commission_amount || 0) +
+    (proj.referral_commission_amount || 0);
   const warrantyDays =
-    proj.stage === "warranty" ? getWarrantyRemainingDays(proj.warranty_end_date) : null
-  const hasNext = Boolean(getNextStageMeta(proj.stage))
-  const hasPrev = getPreviousStages(proj.stage).length > 0
+    proj.stage === "warranty"
+      ? getWarrantyRemainingDays(proj.warranty_end_date)
+      : null;
+  const hasNext = Boolean(getNextStageMeta(proj.stage));
+  const hasPrev = getPreviousStages(proj.stage).length > 0;
 
   return (
     <div
@@ -41,7 +44,7 @@ export function CrmCardItem({
         borderRadius: 6,
         border: "1px solid #e2e8f0",
         boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-        cursor: "grab"
+        cursor: "grab",
       }}
     >
       <div
@@ -51,7 +54,7 @@ export function CrmCardItem({
           fontSize: 13,
           color: "#0f172a",
           marginBottom: 4,
-          cursor: "pointer"
+          cursor: "pointer",
         }}
       >
         {proj.name}
@@ -59,7 +62,8 @@ export function CrmCardItem({
 
       {proj.client_name && (
         <div style={{ fontSize: 12, color: "#334155" }}>
-          👤 {proj.client_name} {proj.client_phone ? `(${proj.client_phone})` : ""}
+          👤 {proj.client_name}{" "}
+          {proj.client_phone ? `(${proj.client_phone})` : ""}
         </div>
       )}
 
@@ -88,10 +92,11 @@ export function CrmCardItem({
             fontWeight: 700,
             borderRadius: 4,
             backgroundColor: warrantyDays <= 30 ? "#fef3c7" : "#e0e7ff",
-            color: warrantyDays <= 30 ? "#92400e" : "#3730a3"
+            color: warrantyDays <= 30 ? "#92400e" : "#3730a3",
           }}
         >
-          🛡️ Гарантия: осталось {Math.max(0, warrantyDays)} дн. (до {proj.warranty_end_date})
+          🛡️ Гарантия: осталось {Math.max(0, warrantyDays)} дн. (до{" "}
+          {proj.warranty_end_date})
         </div>
       )}
 
@@ -104,7 +109,7 @@ export function CrmCardItem({
             backgroundColor: "#f8fafc",
             color: "#334155",
             borderLeft: "2px solid #2563eb",
-            borderRadius: 3
+            borderRadius: 3,
           }}
         >
           💬 {proj.stage_note}
@@ -120,7 +125,7 @@ export function CrmCardItem({
           marginTop: 8,
           paddingTop: 6,
           borderTop: "1px solid #f1f5f9",
-          flexWrap: "wrap"
+          flexWrap: "wrap",
         }}
       >
         <div style={{ display: "flex", gap: 4 }}>
@@ -135,7 +140,7 @@ export function CrmCardItem({
                 backgroundColor: "#ffedd5",
                 border: "1px solid #fed7aa",
                 borderRadius: 4,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               ↩
@@ -151,7 +156,7 @@ export function CrmCardItem({
               backgroundColor: "#f8fafc",
               border: "1px solid #cbd5e1",
               borderRadius: 4,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             ⚙️
@@ -167,7 +172,7 @@ export function CrmCardItem({
               backgroundColor: "#eff6ff",
               border: "1px solid #bfdbfe",
               borderRadius: 4,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             Смета
@@ -185,7 +190,7 @@ export function CrmCardItem({
               backgroundColor: "#16a34a",
               border: "none",
               borderRadius: 4,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             Далее →
@@ -193,5 +198,5 @@ export function CrmCardItem({
         )}
       </div>
     </div>
-  )
+  );
 }

@@ -1,8 +1,8 @@
-import type { ColDef } from "ag-grid-community"
-import type { Project } from "../../entities/project/model/types"
+import type { ColDef } from "ag-grid-community";
+import type { Project } from "../../entities/project/model/types";
 
 export function createProjectColumns(
-  onDelete: (e: React.MouseEvent, id: string, name: string) => void
+  onDelete: (e: React.MouseEvent, id: string, name: string) => void,
 ): ColDef<Project>[] {
   return [
     { headerName: "Название проекта", field: "name", flex: 3 },
@@ -12,7 +12,7 @@ export function createProjectColumns(
       field: "created_at",
       flex: 1,
       valueFormatter: (p) =>
-        p.value ? new Date(p.value).toLocaleString("ru-RU") : ""
+        p.value ? new Date(p.value).toLocaleString("ru-RU") : "",
     },
     {
       headerName: "Действия",
@@ -27,12 +27,12 @@ export function createProjectColumns(
             color: "#fff",
             border: "none",
             borderRadius: 4,
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
           Удалить
         </button>
-      )
-    }
-  ]
+      ),
+    },
+  ];
 }

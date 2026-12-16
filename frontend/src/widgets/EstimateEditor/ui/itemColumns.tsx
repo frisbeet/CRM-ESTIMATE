@@ -1,33 +1,37 @@
-import { useEffect, useState } from "react"
-import type { ColDef } from "ag-grid-community"
-import type { Contractor, EnrichedItem, Item } from "../../../types/estimate"
+import { useEffect, useState } from "react";
+import type { ColDef } from "ag-grid-community";
+import type { Contractor, EnrichedItem, Item } from "../../../types/estimate";
 import {
   formatMoney,
   parseStrictNumber,
   POPULAR_UNITS,
-  SUBITEM_TYPES
-} from "../../../utils/estimateCalculations"
-import { getItemLockMessage, isItemRowLocked } from "../model/itemLockUtils"
-import { ContractorCell, DescriptionCell, ItemActionsCell } from "./ItemCellRenderers"
+  SUBITEM_TYPES,
+} from "../../../utils/estimateCalculations";
+import { getItemLockMessage, isItemRowLocked } from "../model/itemLockUtils";
+import {
+  ContractorCell,
+  DescriptionCell,
+  ItemActionsCell,
+} from "./ItemCellRenderers";
 
 interface ItemColumnsHandlers {
-  rowNumWidth: number
-  expandedWorkIds: Record<string, boolean>
-  contractors: Contractor[]
-  isProjectLocked: boolean
-  onToggleExpand: (workId: string) => void
-  onItemChange: (item: Item) => void
-  onAddSubItem: (workItem: Item) => void
-  onDeleteItem: (itemId: string) => void
-  onDuplicateItem: (itemId: string) => void
-  onSaveToCatalog: (itemId: string) => void
-  onOpenCatalogForItem: (item: Item) => void
-  onQuickCreateContractor: (targetItem: Item) => void
-  onEditContractor: (contractor: Contractor) => void
-  onLockedAttempt: (message: string) => void
+  rowNumWidth: number;
+  expandedWorkIds: Record<string, boolean>;
+  contractors: Contractor[];
+  isProjectLocked: boolean;
+  onToggleExpand: (workId: string) => void;
+  onItemChange: (item: Item) => void;
+  onAddSubItem: (workItem: Item) => void;
+  onDeleteItem: (itemId: string) => void;
+  onDuplicateItem: (itemId: string) => void;
+  onSaveToCatalog: (itemId: string) => void;
+  onOpenCatalogForItem: (item: Item) => void;
+  onQuickCreateContractor: (targetItem: Item) => void;
+  onEditContractor: (contractor: Contractor) => void;
+  onLockedAttempt: (message: string) => void;
 }
 
-const numericEditorParams = { useFormatter: false }
+const numericEditorParams = { useFormatter: false };
 
 export function createItemColumns({
   rowNumWidth,
@@ -43,20 +47,21 @@ export function createItemColumns({
   onOpenCatalogForItem,
   onQuickCreateContractor,
   onEditContractor,
-  onLockedAttempt
+  onLockedAttempt,
 }: ItemColumnsHandlers): ColDef<EnrichedItem>[] {
-  const isRowLocked = (item?: EnrichedItem) => isItemRowLocked(item, isProjectLocked)
+  const isRowLocked = (item?: EnrichedItem) =>
+    isItemRowLocked(item, isProjectLocked);
 
   const notifyIfLocked = (item?: EnrichedItem) => {
-    const msg = getItemLockMessage(item, isProjectLocked)
-    if (msg) onLockedAttempt(msg)
-  }
+    const msg = getItemLockMessage(item, isProjectLocked);
+    if (msg) onLockedAttempt(msg);
+  };
 
   const handleLockedDoubleClick = (params: any) => {
     if (isRowLocked(params.data)) {
-      notifyIfLocked(params.data)
+      notifyIfLocked(params.data);
     }
-  }
+  };
 
   return [
     {
@@ -73,7 +78,7 @@ export function createItemColumns({
       resizable: false,
       hide: isProjectLocked,
       cellStyle: { padding: "0 4px" },
-      rowDrag: (params: any) => !isProjectLocked && !params.data?.parent_id
+      rowDrag: (params: any) => !isProjectLocked && !params.data?.parent_id,
     },
     {
       headerName: "",
@@ -92,26 +97,25 @@ export function createItemColumns({
         padding: 0,
         display: "flex",
         alignItems: "center",
-        justifyContent: "center"
+        justifyContent: "center",
       },
       headerComponent: (params: any) => {
-
-        const [allSelected, setAllSelected] = useState(false)
+        const [allSelected, setAllSelected] = useState(false);
 
         useEffect(() => {
           const updateState = () => {
-            const total = params.api.getDisplayedRowCount()
-            const selected = params.api.getSelectedNodes().length
-            setAllSelected(total > 0 && selected === total)
-          }
-          updateState()
-          params.api.addEventListener("selectionChanged", updateState)
-          params.api.addEventListener("modelUpdated", updateState)
+            const total = params.api.getDisplayedRowCount();
+            const selected = params.api.getSelectedNodes().length;
+            setAllSelected(total > 0 && selected === total);
+          };
+          updateState();
+          params.api.addEventListener("selectionChanged", updateState);
+          params.api.addEventListener("modelUpdated", updateState);
           return () => {
-            params.api.removeEventListener("selectionChanged", updateState)
-            params.api.removeEventListener("modelUpdated", updateState)
-          }
-        }, [params.api])
+            params.api.removeEventListener("selectionChanged", updateState);
+            params.api.removeEventListener("modelUpdated", updateState);
+          };
+        }, [params.api]);
 
         return (
           <div
@@ -120,7 +124,7 @@ export function createItemColumns({
               alignItems: "center",
               justifyContent: "center",
               width: "100%",
-              height: "100%"
+              height: "100%",
             }}
           >
             <input
@@ -128,37 +132,37 @@ export function createItemColumns({
               checked={allSelected}
               onChange={(e) => {
                 if (e.target.checked) {
-                  params.api.selectAll()
+                  params.api.selectAll();
                 } else {
-                  params.api.deselectAll()
+                  params.api.deselectAll();
                 }
               }}
               style={{
                 width: 16,
                 height: 16,
                 accentColor: "#2563eb",
-                cursor: "pointer"
+                cursor: "pointer",
               }}
               title="Выделить все позиции раздела"
             />
           </div>
-        )
+        );
       },
       cellRenderer: (params: any) => {
-        if (!params.node) return null
+        if (!params.node) return null;
         return (
           <input
             type="checkbox"
             checked={params.node.isSelected()}
             onChange={(e) => {
-              params.node.setSelected(e.target.checked)
-              params.api.refreshHeader()
+              params.node.setSelected(e.target.checked);
+              params.api.refreshHeader();
             }}
             onClick={(e) => e.stopPropagation()}
             style={{ width: 15, height: 15, cursor: "pointer" }}
           />
-        )
-      }
+        );
+      },
     },
     {
       headerName: "№",
@@ -170,40 +174,43 @@ export function createItemColumns({
       lockPosition: true,
       suppressMovable: true,
       valueGetter: (params: any) => {
-        const item: EnrichedItem = params.data
-        if (!item || !item._sectionItems) return ""
+        const item: EnrichedItem = params.data;
+        if (!item || !item._sectionItems) return "";
 
-        const works = item._sectionItems.filter((i) => !i.parent_id)
+        const works = item._sectionItems.filter((i) => !i.parent_id);
         if (!item.parent_id) {
-          return String(works.findIndex((w) => w.id === item.id) + 1)
+          return String(works.findIndex((w) => w.id === item.id) + 1);
         }
 
-        const workIdx = works.findIndex((w) => w.id === item.parent_id) + 1
-        const subs = item._sectionItems.filter((i) => i.parent_id === item.parent_id)
-        const subIdx = subs.findIndex((s) => s.id === item.id) + 1
-        return `${workIdx}.${subIdx}`
+        const workIdx = works.findIndex((w) => w.id === item.parent_id) + 1;
+        const subs = item._sectionItems.filter(
+          (i) => i.parent_id === item.parent_id,
+        );
+        const subIdx = subs.findIndex((s) => s.id === item.id) + 1;
+        return `${workIdx}.${subIdx}`;
       },
       cellStyle: (params: any) => ({
         color: params.data?.parent_id ? "#64748b" : "#0f172a",
-        fontWeight: params.data?.parent_id ? 400 : 700
-      })
+        fontWeight: params.data?.parent_id ? 400 : 700,
+      }),
     },
     {
       headerName: "Тип ✎",
       field: "type",
       width: 110,
-      editable: (params: any) => Boolean(params.data?.parent_id) && !isRowLocked(params.data),
+      editable: (params: any) =>
+        Boolean(params.data?.parent_id) && !isRowLocked(params.data),
       onCellDoubleClicked: handleLockedDoubleClick,
       cellEditor: "agSelectCellEditor",
       cellEditorParams: { values: SUBITEM_TYPES },
       valueGetter: (params: any) => {
-        if (!params.data?.parent_id) return "Работа"
-        return params.data?.type || "Материал"
+        if (!params.data?.parent_id) return "Работа";
+        return params.data?.type || "Материал";
       },
       cellStyle: (params: any) => ({
         fontWeight: params.data?.parent_id ? 400 : 600,
-        color: params.data?.parent_id ? "#475569" : "#0f172a"
-      })
+        color: params.data?.parent_id ? "#475569" : "#0f172a",
+      }),
     },
     {
       headerName: "Работы и ресурсы ✎",
@@ -214,8 +221,8 @@ export function createItemColumns({
       editable: (params: any) => !isRowLocked(params.data),
       onCellDoubleClicked: handleLockedDoubleClick,
       cellRenderer: (params: any) => {
-        const item: EnrichedItem = params.data
-        if (!item) return null
+        const item: EnrichedItem = params.data;
+        if (!item) return null;
         return (
           <DescriptionCell
             item={item}
@@ -226,8 +233,8 @@ export function createItemColumns({
             onOpenCatalogForItem={onOpenCatalogForItem}
             onSaveToCatalog={onSaveToCatalog}
           />
-        )
-      }
+        );
+      },
     },
     {
       headerName: "Подрядчик ✎",
@@ -235,10 +242,11 @@ export function createItemColumns({
       width: 185,
       minWidth: 160,
       cellRenderer: (params: any) => {
-        const item: EnrichedItem = params.data
-        if (!item) return null
-        const isWorkWithChildren = !item.parent_id && Boolean(item._hasChildren)
-        const allSectionItems: Item[] = item._sectionItems || []
+        const item: EnrichedItem = params.data;
+        if (!item) return null;
+        const isWorkWithChildren =
+          !item.parent_id && Boolean(item._hasChildren);
+        const allSectionItems: Item[] = item._sectionItems || [];
 
         return (
           <ContractorCell
@@ -249,20 +257,20 @@ export function createItemColumns({
             onQuickCreateContractor={onQuickCreateContractor}
             onEditContractor={onEditContractor}
             onSelectContractor={(newContractorId) => {
-              params.data.contractor_id = newContractorId
+              params.data.contractor_id = newContractorId;
               if (isWorkWithChildren) {
                 allSectionItems.forEach((ch) => {
                   if (ch.parent_id === item.id) {
-                    ch.contractor_id = newContractorId
+                    ch.contractor_id = newContractorId;
                   }
-                })
+                });
               }
-              params.api.refreshCells({ force: true })
-              onItemChange(params.data)
+              params.api.refreshCells({ force: true });
+              onItemChange(params.data);
             }}
           />
-        )
-      }
+        );
+      },
     },
     {
       headerName: "Кол-во ✎",
@@ -270,7 +278,7 @@ export function createItemColumns({
       width: 90,
       editable: (params: any) => !isRowLocked(params.data),
       onCellDoubleClicked: handleLockedDoubleClick,
-      valueParser: parseStrictNumber
+      valueParser: parseStrictNumber,
     },
     {
       headerName: "Ед. изм ✎",
@@ -279,30 +287,33 @@ export function createItemColumns({
       editable: (params: any) => !isRowLocked(params.data),
       onCellDoubleClicked: handleLockedDoubleClick,
       cellEditor: "agSelectCellEditor",
-      cellEditorParams: { values: POPULAR_UNITS }
+      cellEditorParams: { values: POPULAR_UNITS },
     },
     {
       headerName: "Себест. (ед.) ✎",
       field: "cost_unit_price",
       width: 125,
-      editable: (params: any) => !params.data?._hasChildren && !isRowLocked(params.data),
+      editable: (params: any) =>
+        !params.data?._hasChildren && !isRowLocked(params.data),
       onCellDoubleClicked: handleLockedDoubleClick,
       cellEditor: "agNumberCellEditor",
       cellEditorParams: numericEditorParams,
       valueParser: parseStrictNumber,
       valueGetter: (params: any) => {
-        const item = params.data
-        if (!item) return 0
+        const item = params.data;
+        if (!item) return 0;
         if (item._hasChildren) {
-          const qty = Number(item.quantity) || 0
-          return qty > 0 ? Math.round(((Number(item.cost_total) || 0) / qty) * 100) / 100 : 0
+          const qty = Number(item.quantity) || 0;
+          return qty > 0
+            ? Math.round(((Number(item.cost_total) || 0) / qty) * 100) / 100
+            : 0;
         }
-        return item.cost_unit_price
+        return item.cost_unit_price;
       },
       valueFormatter: (params: any) => formatMoney(params.value),
       cellStyle: (params: any) => ({
-        color: params.data?._hasChildren ? "#64748b" : "#334155"
-      })
+        color: params.data?._hasChildren ? "#64748b" : "#334155",
+      }),
     },
     {
       headerName: "Себестоимость",
@@ -310,7 +321,7 @@ export function createItemColumns({
       width: 130,
       editable: false,
       valueFormatter: (params: any) => formatMoney(params.value),
-      cellStyle: { fontWeight: 500, color: "#334155" }
+      cellStyle: { fontWeight: 500, color: "#334155" },
     },
     {
       headerName: "Наценка % ✎",
@@ -324,75 +335,83 @@ export function createItemColumns({
       cellEditor: "agNumberCellEditor",
       cellEditorParams: numericEditorParams,
       valueGetter: (params: any) => {
-        const item = params.data
-        if (!item) return null
+        const item = params.data;
+        if (!item) return null;
         if (item._hasChildren) {
-          const costTotal = Number(item.cost_total) || 0
-          const clientTotal = Number(item.total_cost) || 0
-          if (costTotal <= 0) return null
-          return Math.round(((clientTotal - costTotal) / costTotal) * 1000) / 10
+          const costTotal = Number(item.cost_total) || 0;
+          const clientTotal = Number(item.total_cost) || 0;
+          if (costTotal <= 0) return null;
+          return (
+            Math.round(((clientTotal - costTotal) / costTotal) * 1000) / 10
+          );
         }
-        const cost = Number(item.cost_unit_price) || 0
-        const price = Number(item.unit_price) || 0
-        if (cost <= 0) return null
-        return Math.round(((price - cost) / cost) * 1000) / 10
+        const cost = Number(item.cost_unit_price) || 0;
+        const price = Number(item.unit_price) || 0;
+        if (cost <= 0) return null;
+        return Math.round(((price - cost) / cost) * 1000) / 10;
       },
       valueSetter: (params: any) => {
-        const item = params.data
-        if (!item || item._hasChildren) return false
-        const cost = Number(item.cost_unit_price) || 0
-        if (cost <= 0) return false
+        const item = params.data;
+        if (!item || item._hasChildren) return false;
+        const cost = Number(item.cost_unit_price) || 0;
+        if (cost <= 0) return false;
 
-        const raw = String(params.newValue ?? "").replace(",", ".").trim()
-        const pct = Number(raw)
-        if (raw === "" || isNaN(pct) || pct < -100) return false
+        const raw = String(params.newValue ?? "")
+          .replace(",", ".")
+          .trim();
+        const pct = Number(raw);
+        if (raw === "" || isNaN(pct) || pct < -100) return false;
 
-        item.unit_price = Math.round(cost * (1 + pct / 100) * 100) / 100
-        return true
+        item.unit_price = Math.round(cost * (1 + pct / 100) * 100) / 100;
+        return true;
       },
       valueFormatter: (params: any) => {
-        if (params.value === null || params.value === undefined) return "—"
-        return `${params.value}%`
+        if (params.value === null || params.value === undefined) return "—";
+        return `${params.value}%`;
       },
       cellStyle: (params: any) => {
         if (params.value === null || params.value === undefined) {
-          return { color: "#94a3b8", fontWeight: 400 }
+          return { color: "#94a3b8", fontWeight: 400 };
         }
         return {
           color: params.value >= 0 ? "#0369a1" : "#dc2626",
-          fontWeight: 500
-        }
-      }
+          fontWeight: 500,
+        };
+      },
     },
     {
       headerName: "Цена для заказчика ✎",
       field: "unit_price",
       width: 150,
-      editable: (params: any) => !params.data?._hasChildren && !isRowLocked(params.data),
+      editable: (params: any) =>
+        !params.data?._hasChildren && !isRowLocked(params.data),
       onCellDoubleClicked: handleLockedDoubleClick,
       cellEditor: "agNumberCellEditor",
       cellEditorParams: numericEditorParams,
       valueParser: parseStrictNumber,
       valueGetter: (params: any) => {
-        const item = params.data
-        if (!item) return 0
+        const item = params.data;
+        if (!item) return 0;
         if (item._hasChildren) {
-          const qty = Number(item.quantity) || 0
-          return qty > 0 ? Math.round(((Number(item.total_cost) || 0) / qty) * 100) / 100 : 0
+          const qty = Number(item.quantity) || 0;
+          return qty > 0
+            ? Math.round(((Number(item.total_cost) || 0) / qty) * 100) / 100
+            : 0;
         }
-        return item.unit_price
+        return item.unit_price;
       },
       valueFormatter: (params: any) => formatMoney(params.value),
       cellStyle: (params: any) => ({
-        color: params.data?._hasChildren ? "#475569" : "#0f172a"
-      })
+        color: params.data?._hasChildren ? "#475569" : "#0f172a",
+      }),
     },
-    {      headerName: "Стоимость для заказчика",
+    {
+      headerName: "Стоимость для заказчика",
       field: "total_cost",
       width: 155,
       editable: false,
       valueFormatter: (params: any) => formatMoney(params.value),
-      cellStyle: { fontWeight: 600 }
+      cellStyle: { fontWeight: 600 },
     },
     {
       headerName: "Прибыль",
@@ -404,8 +423,8 @@ export function createItemColumns({
       valueFormatter: (params: any) => formatMoney(params.value),
       cellStyle: (params: any) => ({
         color: (params.value || 0) >= 0 ? "#16a34a" : "#dc2626",
-        fontWeight: 600
-      })
+        fontWeight: 600,
+      }),
     },
     {
       headerName: "",
@@ -416,8 +435,8 @@ export function createItemColumns({
       filter: false,
       editable: false,
       cellRenderer: (params: any) => {
-        const item = params.data
-        if (!item) return null
+        const item = params.data;
+        if (!item) return null;
         return (
           <ItemActionsCell
             item={item}
@@ -427,9 +446,8 @@ export function createItemColumns({
             onDuplicateItem={onDuplicateItem}
             onDeleteItem={onDeleteItem}
           />
-        )
-      }
-    }
-  ]
+        );
+      },
+    },
+  ];
 }
-

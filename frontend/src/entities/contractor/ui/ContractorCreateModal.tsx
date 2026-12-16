@@ -1,95 +1,98 @@
-import { useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import { estimateApi } from "../../../api/estimateApi"
-import type { Contractor } from "../../../types/estimate"
-
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { estimateApi } from "../../../api/estimateApi";
+import type { Contractor } from "../../../types/estimate";
 
 interface ContractorCreateModalProps {
-  isOpen: boolean
-  initialContractor?: Contractor | null
-  onClose: () => void
-  onSaved: (contractor: Contractor, isEdit: boolean) => Promise<void>
+  isOpen: boolean;
+  initialContractor?: Contractor | null;
+  onClose: () => void;
+  onSaved: (contractor: Contractor, isEdit: boolean) => Promise<void>;
 }
 
 export function ContractorCreateModal({
   isOpen,
   initialContractor,
   onClose,
-  onSaved
+  onSaved,
 }: ContractorCreateModalProps) {
-  const [name, setName] = useState("")
-  const [legalName, setLegalName] = useState("")
-  const [inn, setInn] = useState("")
-  const [kpp, setKpp] = useState("")
-  const [ogrn, setOgrn] = useState("")
-  const [legalAddress, setLegalAddress] = useState("")
-  const [bankName, setBankName] = useState("")
-  const [bik, setBik] = useState("")
-  const [checkingAccount, setCheckingAccount] = useState("")
-  const [correspondentAccount, setCorrespondentAccount] = useState("")
-  const [directorPosition, setDirectorPosition] = useState("Генеральный директор")
-  const [directorName, setDirectorName] = useState("")
-  const [phone, setPhone] = useState("")
-  const [specialty, setSpecialty] = useState("")
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [name, setName] = useState("");
+  const [legalName, setLegalName] = useState("");
+  const [inn, setInn] = useState("");
+  const [kpp, setKpp] = useState("");
+  const [ogrn, setOgrn] = useState("");
+  const [legalAddress, setLegalAddress] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [bik, setBik] = useState("");
+  const [checkingAccount, setCheckingAccount] = useState("");
+  const [correspondentAccount, setCorrespondentAccount] = useState("");
+  const [directorPosition, setDirectorPosition] = useState(
+    "Генеральный директор",
+  );
+  const [directorName, setDirectorName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [specialty, setSpecialty] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const firstInputRef = useRef<HTMLInputElement | null>(null)
+  const firstInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     if (initialContractor) {
-      setName(initialContractor.name || "")
-      setLegalName(initialContractor.legal_name || "")
-      setInn(initialContractor.inn || "")
-      setKpp(initialContractor.kpp || "")
-      setOgrn(initialContractor.ogrn || "")
-      setLegalAddress(initialContractor.legal_address || "")
-      setBankName(initialContractor.bank_name || "")
-      setBik(initialContractor.bik || "")
-      setCheckingAccount(initialContractor.checking_account || "")
-      setCorrespondentAccount(initialContractor.correspondent_account || "")
-      setDirectorPosition(initialContractor.director_position || "Генеральный директор")
-      setDirectorName(initialContractor.director_name || "")
-      setPhone(initialContractor.phone || "")
-      setSpecialty(initialContractor.specialty || "")
+      setName(initialContractor.name || "");
+      setLegalName(initialContractor.legal_name || "");
+      setInn(initialContractor.inn || "");
+      setKpp(initialContractor.kpp || "");
+      setOgrn(initialContractor.ogrn || "");
+      setLegalAddress(initialContractor.legal_address || "");
+      setBankName(initialContractor.bank_name || "");
+      setBik(initialContractor.bik || "");
+      setCheckingAccount(initialContractor.checking_account || "");
+      setCorrespondentAccount(initialContractor.correspondent_account || "");
+      setDirectorPosition(
+        initialContractor.director_position || "Генеральный директор",
+      );
+      setDirectorName(initialContractor.director_name || "");
+      setPhone(initialContractor.phone || "");
+      setSpecialty(initialContractor.specialty || "");
     } else {
-      setName("")
-      setLegalName("")
-      setInn("")
-      setKpp("")
-      setOgrn("")
-      setLegalAddress("")
-      setBankName("")
-      setBik("")
-      setCheckingAccount("")
-      setCorrespondentAccount("")
-      setDirectorPosition("Генеральный директор")
-      setDirectorName("")
-      setPhone("")
-      setSpecialty("")
+      setName("");
+      setLegalName("");
+      setInn("");
+      setKpp("");
+      setOgrn("");
+      setLegalAddress("");
+      setBankName("");
+      setBik("");
+      setCheckingAccount("");
+      setCorrespondentAccount("");
+      setDirectorPosition("Генеральный директор");
+      setDirectorName("");
+      setPhone("");
+      setSpecialty("");
     }
-    setError(null)
+    setError(null);
 
     const timer = setTimeout(() => {
-      firstInputRef.current?.focus()
-    }, 50)
-    return () => clearTimeout(timer)
-  }, [isOpen, initialContractor])
+      firstInputRef.current?.focus();
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [isOpen, initialContractor]);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
-  const isEdit = Boolean(initialContractor)
+  const isEdit = Boolean(initialContractor);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!name.trim()) {
-      setError("Укажите краткое название подрядчика или бригады")
-      return
+      setError("Укажите краткое название подрядчика или бригады");
+      return;
     }
-    setSaving(true)
-    setError(null)
+    setSaving(true);
+    setError(null);
 
     const payload = {
       name: name.trim(),
@@ -105,22 +108,22 @@ export function ContractorCreateModal({
       director_position: directorPosition.trim() || "Генеральный директор",
       director_name: directorName.trim(),
       phone: phone.trim(),
-      specialty: specialty.trim()
-    }
+      specialty: specialty.trim(),
+    };
 
     try {
-      const saved = isEdit && initialContractor
-        ? await estimateApi.updateContractor(initialContractor.id, payload)
-        : await estimateApi.createContractor(payload)
-      await onSaved(saved, isEdit)
-      onClose()
+      const saved =
+        isEdit && initialContractor
+          ? await estimateApi.updateContractor(initialContractor.id, payload)
+          : await estimateApi.createContractor(payload);
+      await onSaved(saved, isEdit);
+      onClose();
     } catch (err: any) {
-      setError(err.message || "Ошибка сохранения подрядчика")
+      setError(err.message || "Ошибка сохранения подрядчика");
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
-
+  };
 
   const inputStyle: React.CSSProperties = {
     width: "100%",
@@ -128,22 +131,22 @@ export function ContractorCreateModal({
     padding: "7px 10px",
     fontSize: 13,
     border: "1px solid #cbd5e1",
-    borderRadius: 6
-  }
+    borderRadius: 6,
+  };
 
   const labelStyle: React.CSSProperties = {
     display: "block",
     fontSize: 12,
     fontWeight: 600,
     color: "#334155",
-    marginBottom: 4
-  }
+    marginBottom: 4,
+  };
 
-   return createPortal(
+  return createPortal(
     <div
       onClick={(e) => {
-        e.stopPropagation()
-        onClose()
+        e.stopPropagation();
+        onClose();
       }}
       onKeyDown={(e) => e.stopPropagation()}
       onKeyUp={(e) => e.stopPropagation()}
@@ -155,15 +158,18 @@ export function ContractorCreateModal({
         alignItems: "center",
         justifyContent: "center",
         zIndex: 1100,
-        padding: 20
+        padding: 20,
       }}
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") {
-            e.preventDefault()
+          if (
+            e.key === "Enter" &&
+            (e.target as HTMLElement).tagName === "INPUT"
+          ) {
+            e.preventDefault();
           }
         }}
         style={{
@@ -176,7 +182,7 @@ export function ContractorCreateModal({
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          position: "fixed"
+          position: "fixed",
         }}
       >
         <div
@@ -186,7 +192,7 @@ export function ContractorCreateModal({
             alignItems: "center",
             padding: "14px 18px",
             borderBottom: "1px solid #e2e8f0",
-            backgroundColor: "#f8fafc"
+            backgroundColor: "#f8fafc",
           }}
         >
           <div>
@@ -194,7 +200,8 @@ export function ContractorCreateModal({
               👷 Новый подрядчик и реквизиты для КС-2
             </h3>
             <span style={{ fontSize: 12, color: "#64748b" }}>
-              Реквизиты можно заполнить сразу или дополнить позже перед формированием актов
+              Реквизиты можно заполнить сразу или дополнить позже перед
+              формированием актов
             </span>
           </div>
           <button
@@ -207,7 +214,7 @@ export function ContractorCreateModal({
               border: "1px solid #cbd5e1",
               backgroundColor: "#fff",
               cursor: "pointer",
-              fontWeight: 700
+              fontWeight: 700,
             }}
           >
             ✕
@@ -215,14 +222,32 @@ export function ContractorCreateModal({
         </div>
 
         {error && (
-          <div style={{ padding: "8px 18px", backgroundColor: "#fee2e2", color: "#b91c1c", fontSize: 13 }}>
+          <div
+            style={{
+              padding: "8px 18px",
+              backgroundColor: "#fee2e2",
+              color: "#b91c1c",
+              fontSize: 13,
+            }}
+          >
             {error}
           </div>
         )}
 
-        <div style={{ flex: 1, overflowY: "auto", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div
+          style={{
+            flex: 1,
+            overflowY: "auto",
+            padding: "16px 18px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
+        >
           {/* Основная информация */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
+          >
             <div>
               <label style={labelStyle}>Краткое название в смете *</label>
               <input
@@ -245,11 +270,15 @@ export function ContractorCreateModal({
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}
+          >
             <div>
-              <label style={labelStyle}>Полное наименование юр. лица / ИП (для КС-2)</label>
+              <label style={labelStyle}>
+                Полное наименование юр. лица / ИП (для КС-2)
+              </label>
               <input
-                placeholder='Общество с ограниченной ответственностью «СтройМонтаж»'
+                placeholder="Общество с ограниченной ответственностью «СтройМонтаж»"
                 value={legalName}
                 onChange={(e) => setLegalName(e.target.value)}
                 style={inputStyle}
@@ -267,18 +296,39 @@ export function ContractorCreateModal({
           </div>
 
           {/* Налоговые реквизиты */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 1fr",
+              gap: 12,
+            }}
+          >
             <div>
               <label style={labelStyle}>ИНН</label>
-              <input placeholder="7700000000" value={inn} onChange={(e) => setInn(e.target.value)} style={inputStyle} />
+              <input
+                placeholder="7700000000"
+                value={inn}
+                onChange={(e) => setInn(e.target.value)}
+                style={inputStyle}
+              />
             </div>
             <div>
               <label style={labelStyle}>КПП</label>
-              <input placeholder="770001001" value={kpp} onChange={(e) => setKpp(e.target.value)} style={inputStyle} />
+              <input
+                placeholder="770001001"
+                value={kpp}
+                onChange={(e) => setKpp(e.target.value)}
+                style={inputStyle}
+              />
             </div>
             <div>
               <label style={labelStyle}>ОГРН / ОГРНИП</label>
-              <input placeholder="1027700000000" value={ogrn} onChange={(e) => setOgrn(e.target.value)} style={inputStyle} />
+              <input
+                placeholder="1027700000000"
+                value={ogrn}
+                onChange={(e) => setOgrn(e.target.value)}
+                style={inputStyle}
+              />
             </div>
           </div>
 
@@ -293,30 +343,56 @@ export function ContractorCreateModal({
           </div>
 
           {/* Банковские реквизиты */}
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}
+          >
             <div>
               <label style={labelStyle}>Наименование банка</label>
-              <input placeholder="ПАО Сбербанк" value={bankName} onChange={(e) => setBankName(e.target.value)} style={inputStyle} />
+              <input
+                placeholder="ПАО Сбербанк"
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                style={inputStyle}
+              />
             </div>
             <div>
               <label style={labelStyle}>БИК</label>
-              <input placeholder="044525225" value={bik} onChange={(e) => setBik(e.target.value)} style={inputStyle} />
+              <input
+                placeholder="044525225"
+                value={bik}
+                onChange={(e) => setBik(e.target.value)}
+                style={inputStyle}
+              />
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
+          >
             <div>
               <label style={labelStyle}>Расчётный счёт (р/с)</label>
-              <input placeholder="40702810..." value={checkingAccount} onChange={(e) => setCheckingAccount(e.target.value)} style={inputStyle} />
+              <input
+                placeholder="40702810..."
+                value={checkingAccount}
+                onChange={(e) => setCheckingAccount(e.target.value)}
+                style={inputStyle}
+              />
             </div>
             <div>
               <label style={labelStyle}>Корреспондентский счёт (к/с)</label>
-              <input placeholder="30101810..." value={correspondentAccount} onChange={(e) => setCorrespondentAccount(e.target.value)} style={inputStyle} />
+              <input
+                placeholder="30101810..."
+                value={correspondentAccount}
+                onChange={(e) => setCorrespondentAccount(e.target.value)}
+                style={inputStyle}
+              />
             </div>
           </div>
 
           {/* Подписант для КС-2 */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
+          >
             <div>
               <label style={labelStyle}>Должность подписанта (для КС-2)</label>
               <input
@@ -337,14 +413,14 @@ export function ContractorCreateModal({
           </div>
         </div>
 
-                <div
+        <div
           style={{
             display: "flex",
             justifyContent: "flex-end",
             gap: 10,
             padding: "12px 18px",
             borderTop: "1px solid #e2e8f0",
-            backgroundColor: "#f8fafc"
+            backgroundColor: "#f8fafc",
           }}
         >
           <button
@@ -356,7 +432,7 @@ export function ContractorCreateModal({
               borderRadius: 6,
               border: "1px solid #cbd5e1",
               backgroundColor: "#fff",
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             Отмена
@@ -373,7 +449,7 @@ export function ContractorCreateModal({
               backgroundColor: "#2563eb",
               border: "none",
               borderRadius: 6,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             {saving ? "Сохранение..." : "Сохранить и назначить"}
@@ -381,6 +457,6 @@ export function ContractorCreateModal({
         </div>
       </form>
     </div>,
-    document.body
-  )
+    document.body,
+  );
 }

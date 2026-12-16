@@ -115,4 +115,13 @@ type ProjectRepository interface {
 	GetProjectFileByID(ctx context.Context, fileID uuid.UUID) (*domain.ProjectFile, error)
 	DeleteProjectFile(ctx context.Context, fileID uuid.UUID) error
 	ImportSectionsIntoProject(ctx context.Context, projectID uuid.UUID, sections []*domain.Section) error
+	// Пользователи, авторизация и персональные задачи
+	EnsureDefaultAdmin(ctx context.Context, passwordHash string) error
+	GetUserByLogin(ctx context.Context, login string) (*domain.User, error)
+	GetUserByID(ctx context.Context, id uuid.UUID) (*domain.User, error)
+	ListUsers(ctx context.Context) ([]*domain.User, error)
+	CreateUser(ctx context.Context, u *domain.User) error
+	UpdateUser(ctx context.Context, u *domain.User) error
+	ListMyTasks(ctx context.Context, userID uuid.UUID, fullName string) ([]*domain.MyTaskItem, error)
 }
+

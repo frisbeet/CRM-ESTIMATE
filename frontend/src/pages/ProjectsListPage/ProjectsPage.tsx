@@ -1,75 +1,94 @@
-import { Suspense, useEffect, useState } from "react"
-import { estimateApi } from "../../api/estimateApi"
-import type { Project } from "../../types/estimate"
-import { ProjectsListView } from "./ProjectsListView"
-import { EstimateEditorView } from "../../widgets/EstimateEditor/ui/EstimateEditorView"
-import { CompanyFunnelKanban } from "../../features/crm-funnel/ui/CompanyFunnelKanban"
+import { Suspense, useEffect, useState } from "react";
+import { estimateApi } from "../../api/estimateApi";
+import type { Project } from "../../types/estimate";
+import { ProjectsListView } from "./ProjectsListView";
+import { EstimateEditorView } from "../../widgets/EstimateEditor/ui/EstimateEditorView";
+import { CompanyFunnelKanban } from "../../features/crm-funnel/ui/CompanyFunnelKanban";
 
-const ACTIVE_PROJECT_KEY = "crm_estimate_active_project_id"
-const VIEW_MODE_KEY = "crm_estimate_home_view"
+const ACTIVE_PROJECT_KEY = "crm_estimate_active_project_id";
+const VIEW_MODE_KEY = "crm_estimate_home_view";
 
-export default function ProjectsPage() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+interface ProjectsPageProps {
+  externalProjectId?: string | null;
+  onExternalProjectHandled?: () => void;
+}
+
+export default function ProjectsPage({
+  externalProjectId,
+  onExternalProjectHandled,
+}: ProjectsPageProps) {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [viewMode, setViewMode] = useState<"kanban" | "table">(() =>
-    localStorage.getItem(VIEW_MODE_KEY) === "table" ? "table" : "kanban"
-  )
-  const [loadingDetails, setLoadingDetails] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+    localStorage.getItem(VIEW_MODE_KEY) === "table" ? "table" : "kanban",
+  );
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchProjects = async () => {
     try {
-      const data = await estimateApi.getProjects()
-      setProjects(data)
+      const data = await estimateApi.getProjects();
+      setProjects(data);
     } catch (err: any) {
-      setError(err.message)
+      setError(err.message);
     }
-  }
+  };
 
   const handleSelectProject = async (projectId: string) => {
-    setLoadingDetails(true)
-    setError(null)
+    setLoadingDetails(true);
+    setError(null);
     try {
-      const data = await estimateApi.getProjectById(projectId)
-      setSelectedProject(data)
-      localStorage.setItem(ACTIVE_PROJECT_KEY, projectId)
+      const data = await estimateApi.getProjectById(projectId);
+      setSelectedProject(data);
+      localStorage.setItem(ACTIVE_PROJECT_KEY, projectId);
     } catch (err: any) {
-      localStorage.removeItem(ACTIVE_PROJECT_KEY)
-      setError(err.message)
+      localStorage.removeItem(ACTIVE_PROJECT_KEY);
+      setError(err.message);
     } finally {
-      setLoadingDetails(false)
+      setLoadingDetails(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchProjects()
-    const savedProjectId = localStorage.getItem(ACTIVE_PROJECT_KEY)
+    fetchProjects();
+    const savedProjectId = localStorage.getItem(ACTIVE_PROJECT_KEY);
     if (savedProjectId) {
-      handleSelectProject(savedProjectId)
+      handleSelectProject(savedProjectId);
     }
-  }, [])
+  }, []);
+
+  useEffect(() => {
+    if (!externalProjectId) return;
+    handleSelectProject(externalProjectId).finally(() => {
+      onExternalProjectHandled?.();
+    });
+  }, [externalProjectId]);
 
   const handleBackToList = () => {
-    localStorage.removeItem(ACTIVE_PROJECT_KEY)
-    setSelectedProject(null)
-    fetchProjects()
-  }
+    localStorage.removeItem(ACTIVE_PROJECT_KEY);
+    setSelectedProject(null);
+    fetchProjects();
+  };
 
   const switchView = (mode: "kanban" | "table") => {
-    localStorage.setItem(VIEW_MODE_KEY, mode)
-    setViewMode(mode)
-  }
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+    setViewMode(mode);
+  };
 
   if (selectedProject) {
     return (
-      <Suspense fallback={<div style={{ padding: 20 }}>Загрузка редактора сметы...</div>}>
+      <Suspense
+        fallback={
+          <div style={{ padding: 20 }}>Загрузка редактора сметы...</div>
+        }
+      >
         <EstimateEditorView
           project={selectedProject}
           onProjectChange={setSelectedProject}
           onBack={handleBackToList}
         />
       </Suspense>
-    )
+    );
   }
 
   if (viewMode === "kanban") {
@@ -80,12 +99,18 @@ export default function ProjectsPage() {
         onProjectsUpdated={fetchProjects}
         onSwitchToTable={() => switchView("table")}
       />
-    )
+    );
   }
 
   return (
     <div>
-      <div style={{ padding: "14px 20px 0 20px", display: "flex", justifyContent: "flex-end" }}>
+      <div
+        style={{
+          padding: "14px 20px 0 20px",
+          display: "flex",
+          justifyContent: "flex-end",
+        }}
+      >
         <button
           onClick={() => switchView("kanban")}
           style={{
@@ -96,7 +121,7 @@ export default function ProjectsPage() {
             backgroundColor: "#eff6ff",
             border: "1px solid #bfdbfe",
             borderRadius: 6,
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
           🏗️ Переключить на Канбан-воронку (12 этапов)
@@ -110,12 +135,12 @@ export default function ProjectsPage() {
         onProjectsUpdated={fetchProjects}
         onDeleteLocal={(id) => {
           if (localStorage.getItem(ACTIVE_PROJECT_KEY) === id) {
-            localStorage.removeItem(ACTIVE_PROJECT_KEY)
+            localStorage.removeItem(ACTIVE_PROJECT_KEY);
           }
-          setProjects((prev) => prev.filter((p) => p.id !== id))
+          setProjects((prev) => prev.filter((p) => p.id !== id));
         }}
         onSelectProject={handleSelectProject}
       />
     </div>
-  )
+  );
 }

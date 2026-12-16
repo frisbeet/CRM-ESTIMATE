@@ -1,12 +1,12 @@
-import { useState } from "react"
-import type { Contractor } from "../../../types/estimate"
+import { useState } from "react";
+import type { Contractor } from "../../../types/estimate";
 
 interface SectionBulkActionsBarProps {
-  selectedCount: number
-  contractors: Contractor[]
-  onApplyMarkup: (percent: number) => Promise<void>
-  onAssignContractor: (contractorId: string | null) => Promise<void>
-  onDeleteSelected: () => Promise<void>
+  selectedCount: number;
+  contractors: Contractor[];
+  onApplyMarkup: (percent: number) => Promise<void>;
+  onAssignContractor: (contractorId: string | null) => Promise<void>;
+  onDeleteSelected: () => Promise<void>;
 }
 
 export function SectionBulkActionsBar({
@@ -14,21 +14,21 @@ export function SectionBulkActionsBar({
   contractors,
   onApplyMarkup,
   onAssignContractor,
-  onDeleteSelected
+  onDeleteSelected,
 }: SectionBulkActionsBarProps) {
-  const [batchMarkupInput, setBatchMarkupInput] = useState("40")
-  const [batchContractorId, setBatchContractorId] = useState("")
+  const [batchMarkupInput, setBatchMarkupInput] = useState("40");
+  const [batchContractorId, setBatchContractorId] = useState("");
 
   const handleApplyMarkupClick = async () => {
-    const pct = Number(batchMarkupInput.replace(",", "."))
-    if (isNaN(pct) || pct < -100 || selectedCount === 0) return
-    await onApplyMarkup(pct)
-  }
+    const pct = Number(batchMarkupInput.replace(",", "."));
+    if (isNaN(pct) || pct < -100 || selectedCount === 0) return;
+    await onApplyMarkup(pct);
+  };
 
   const handleAssignContractorClick = async () => {
-    if (selectedCount === 0) return
-    await onAssignContractor(batchContractorId || null)
-  }
+    if (selectedCount === 0) return;
+    await onAssignContractor(batchContractorId || null);
+  };
 
   return (
     <div
@@ -40,7 +40,7 @@ export function SectionBulkActionsBar({
         marginBottom: 8,
         backgroundColor: "#eff6ff",
         border: "1px solid #bfdbfe",
-        borderRadius: 6
+        borderRadius: 6,
       }}
     >
       <span style={{ fontSize: 13, fontWeight: 600, color: "#1e40af" }}>
@@ -59,7 +59,7 @@ export function SectionBulkActionsBar({
               padding: "3px 6px",
               border: "1px solid #93c5fd",
               borderRadius: 4,
-              fontSize: 13
+              fontSize: 13,
             }}
           />
           <span style={{ fontSize: 13, color: "#1e3a8a" }}>%</span>
@@ -73,7 +73,7 @@ export function SectionBulkActionsBar({
               backgroundColor: "#2563eb",
               border: "none",
               borderRadius: 4,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             Применить к выбранным
@@ -90,7 +90,7 @@ export function SectionBulkActionsBar({
               border: "1px solid #93c5fd",
               borderRadius: 4,
               fontSize: 13,
-              backgroundColor: "#fff"
+              backgroundColor: "#fff",
             }}
           >
             <option value="">— Снять подрядчика —</option>
@@ -110,7 +110,7 @@ export function SectionBulkActionsBar({
               backgroundColor: "#059669",
               border: "none",
               borderRadius: 4,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             Назначить
@@ -127,12 +127,12 @@ export function SectionBulkActionsBar({
             backgroundColor: "#fee2e2",
             border: "1px solid #fecaca",
             borderRadius: 4,
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
           Удалить выбранные
         </button>
       </div>
     </div>
-  )
+  );
 }

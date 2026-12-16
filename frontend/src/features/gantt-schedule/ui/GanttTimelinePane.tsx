@@ -1,21 +1,21 @@
-import { Fragment } from "react"
-import type { Project } from "../../../types/estimate"
+import { Fragment } from "react";
+import type { Project } from "../../../types/estimate";
 import {
   analyzeWorkResources,
   diffDaysUTC,
   formatISODate,
-  parseISODate
-} from "../model/ganttUtils"
+  parseISODate,
+} from "../model/ganttUtils";
 
 interface GanttTimelinePaneProps {
-  project: Project
-  selectedContractorId: string
-  timelineStart: Date
-  days: Date[]
-  dayWidth: number
-  todayStr: string
-  expandedWorkIds: Record<string, boolean>
-  rowHeight: number
+  project: Project;
+  selectedContractorId: string;
+  timelineStart: Date;
+  days: Date[];
+  dayWidth: number;
+  todayStr: string;
+  expandedWorkIds: Record<string, boolean>;
+  rowHeight: number;
 }
 
 export function GanttTimelinePane({
@@ -26,7 +26,7 @@ export function GanttTimelinePane({
   dayWidth,
   todayStr,
   expandedWorkIds,
-  rowHeight
+  rowHeight,
 }: GanttTimelinePaneProps) {
   return (
     <div style={{ flex: 1, overflowX: "auto" }}>
@@ -36,14 +36,14 @@ export function GanttTimelinePane({
             height: 48,
             display: "flex",
             backgroundColor: "#f8fafc",
-            borderBottom: "1px solid #cbd5e1"
+            borderBottom: "1px solid #cbd5e1",
           }}
         >
           {days.map((d) => {
-            const iso = formatISODate(d)
-            const dow = d.getUTCDay()
-            const isWeekend = dow === 0 || dow === 6
-            const isToday = iso === todayStr
+            const iso = formatISODate(d);
+            const dow = d.getUTCDay();
+            const isWeekend = dow === 0 || dow === 6;
+            const isToday = iso === todayStr;
             return (
               <div
                 key={iso}
@@ -56,40 +56,56 @@ export function GanttTimelinePane({
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: 10,
-                  backgroundColor: isToday ? "#dbeafe" : isWeekend ? "#f1f5f9" : "transparent",
-                  color: isToday ? "#1d4ed8" : isWeekend ? "#94a3b8" : "#475569",
-                  fontWeight: isToday ? 700 : 500
+                  backgroundColor: isToday
+                    ? "#dbeafe"
+                    : isWeekend
+                      ? "#f1f5f9"
+                      : "transparent",
+                  color: isToday
+                    ? "#1d4ed8"
+                    : isWeekend
+                      ? "#94a3b8"
+                      : "#475569",
+                  fontWeight: isToday ? 700 : 500,
                 }}
               >
                 <span>{d.getUTCDate()}</span>
                 <span>
-                  {d.toLocaleDateString("ru-RU", { month: "short", timeZone: "UTC" }).slice(0, 3)}
+                  {d
+                    .toLocaleDateString("ru-RU", {
+                      month: "short",
+                      timeZone: "UTC",
+                    })
+                    .slice(0, 3)}
                 </span>
               </div>
-            )
+            );
           })}
         </div>
 
         {(project.sections || []).map((section) => {
-          const allItems = section.items || []
-          const works = allItems.filter((i) => !i.parent_id)
+          const allItems = section.items || [];
+          const works = allItems.filter((i) => !i.parent_id);
           const analyzedWorks = works
             .map((w, idx) => analyzeWorkResources(w, allItems, String(idx + 1)))
             .filter((meta) => {
-              if (selectedContractorId === "ALL") return true
-              if ((meta.work.contractor_id || "") === selectedContractorId) return true
-              return meta.children.some((c) => (c.contractor_id || "") === selectedContractorId)
-            })
-          if (analyzedWorks.length === 0) return null
+              if (selectedContractorId === "ALL") return true;
+              if ((meta.work.contractor_id || "") === selectedContractorId)
+                return true;
+              return meta.children.some(
+                (c) => (c.contractor_id || "") === selectedContractorId,
+              );
+            });
+          if (analyzedWorks.length === 0) return null;
 
-          let secMin: Date | null = null
-          let secMax: Date | null = null
+          let secMin: Date | null = null;
+          let secMax: Date | null = null;
           analyzedWorks.forEach(({ work }) => {
-            const s = parseISODate(work.start_date)
-            const e = parseISODate(work.end_date)
-            if (s && (!secMin || s < secMin)) secMin = s
-            if (e && (!secMax || e > secMax)) secMax = e
-          })
+            const s = parseISODate(work.start_date);
+            const e = parseISODate(work.end_date);
+            if (s && (!secMin || s < secMin)) secMin = s;
+            if (e && (!secMax || e > secMax)) secMax = e;
+          });
 
           return (
             <Fragment key={section.id}>
@@ -98,7 +114,7 @@ export function GanttTimelinePane({
                   height: rowHeight,
                   position: "relative",
                   backgroundColor: "#f8fafc",
-                  borderBottom: "1px solid #e2e8f0"
+                  borderBottom: "1px solid #e2e8f0",
                 }}
               >
                 {secMin && secMax && (
@@ -108,24 +124,32 @@ export function GanttTimelinePane({
                       top: 14,
                       height: 10,
                       left: diffDaysUTC(timelineStart, secMin) * dayWidth,
-                      width: Math.max(dayWidth, (diffDaysUTC(secMin, secMax) + 1) * dayWidth),
+                      width: Math.max(
+                        dayWidth,
+                        (diffDaysUTC(secMin, secMax) + 1) * dayWidth,
+                      ),
                       backgroundColor: "#475569",
-                      borderRadius: 3
+                      borderRadius: 3,
                     }}
                   />
                 )}
               </div>
 
               {analyzedWorks.map((meta) => {
-                const { work, children, progressPercent, hasMaterials } = meta
-                const isExpanded = !!expandedWorkIds[work.id]
-                const startD = parseISODate(work.start_date)
-                const endD = parseISODate(work.end_date) || startD
-                const leftPx = startD ? diffDaysUTC(timelineStart, startD) * dayWidth : 0
+                const { work, children, progressPercent, hasMaterials } = meta;
+                const isExpanded = !!expandedWorkIds[work.id];
+                const startD = parseISODate(work.start_date);
+                const endD = parseISODate(work.end_date) || startD;
+                const leftPx = startD
+                  ? diffDaysUTC(timelineStart, startD) * dayWidth
+                  : 0;
                 const widthPx =
                   startD && endD
-                    ? Math.max(dayWidth, (diffDaysUTC(startD, endD) + 1) * dayWidth)
-                    : 0
+                    ? Math.max(
+                        dayWidth,
+                        (diffDaysUTC(startD, endD) + 1) * dayWidth,
+                      )
+                    : 0;
 
                 return (
                   <Fragment key={work.id}>
@@ -136,7 +160,7 @@ export function GanttTimelinePane({
                         borderBottom: "1px solid #f1f5f9",
                         backgroundImage: `repeating-linear-gradient(to right, transparent, transparent ${
                           dayWidth - 1
-                        }px, #f1f5f9 ${dayWidth - 1}px, #f1f5f9 ${dayWidth}px)`
+                        }px, #f1f5f9 ${dayWidth - 1}px, #f1f5f9 ${dayWidth}px)`,
                       }}
                     >
                       {startD && widthPx > 0 && (
@@ -153,7 +177,7 @@ export function GanttTimelinePane({
                             borderRadius: 5,
                             overflow: "hidden",
                             display: "flex",
-                            alignItems: "center"
+                            alignItems: "center",
                           }}
                         >
                           <div
@@ -163,8 +187,9 @@ export function GanttTimelinePane({
                               left: 0,
                               bottom: 0,
                               width: `${Math.min(100, progressPercent)}%`,
-                              backgroundColor: progressPercent >= 100 ? "#22c55e" : "#2563eb",
-                              opacity: 0.85
+                              backgroundColor:
+                                progressPercent >= 100 ? "#22c55e" : "#2563eb",
+                              opacity: 0.85,
                             }}
                           />
                           <span
@@ -175,7 +200,7 @@ export function GanttTimelinePane({
                               fontSize: 11,
                               fontWeight: 600,
                               color: progressPercent > 40 ? "#fff" : "#1e3a8a",
-                              whiteSpace: "nowrap"
+                              whiteSpace: "nowrap",
                             }}
                           >
                             {hasMaterials ? "📦 " : ""}
@@ -193,7 +218,7 @@ export function GanttTimelinePane({
                             height: 32,
                             position: "relative",
                             backgroundColor: "#fafaf9",
-                            borderBottom: "1px solid #f1f5f9"
+                            borderBottom: "1px solid #f1f5f9",
                           }}
                         >
                           {startD && widthPx > 0 && (
@@ -205,19 +230,19 @@ export function GanttTimelinePane({
                                 width: Math.max(8, widthPx - 4),
                                 height: 10,
                                 backgroundColor: "#cbd5e1",
-                                borderRadius: 3
+                                borderRadius: 3,
                               }}
                             />
                           )}
                         </div>
                       ))}
                   </Fragment>
-                )
+                );
               })}
             </Fragment>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

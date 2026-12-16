@@ -1,27 +1,27 @@
-import type { Contractor, Project } from "../../../types/estimate"
-import { useGanttSchedule } from "../model/useGanttSchedule"
-import { GanttTimelinePane } from "./GanttTimelinePane"
-import { GanttToolbar } from "./GanttToolbar"
-import { GanttWorksTablePane } from "./GanttWorksTablePane"
+import type { Contractor, Project } from "../../../types/estimate";
+import { useGanttSchedule } from "../model/useGanttSchedule";
+import { GanttTimelinePane } from "./GanttTimelinePane";
+import { GanttToolbar } from "./GanttToolbar";
+import { GanttWorksTablePane } from "./GanttWorksTablePane";
 
 interface GanttScheduleViewProps {
-  project: Project
-  contractors: Contractor[]
-  onBackToEstimate: () => void
-  onBackToProjects: () => void
-  onProjectChange: React.Dispatch<React.SetStateAction<Project | null>>
+  project: Project;
+  contractors: Contractor[];
+  onBackToEstimate: () => void;
+  onBackToProjects: () => void;
+  onProjectChange: React.Dispatch<React.SetStateAction<Project | null>>;
 }
 
-const ROW_HEIGHT = 40
+const ROW_HEIGHT = 40;
 
 export function GanttScheduleView({
   project,
   contractors,
   onBackToEstimate,
   onBackToProjects,
-  onProjectChange
+  onProjectChange,
 }: GanttScheduleViewProps) {
-  const gantt = useGanttSchedule({ project, contractors, onProjectChange })
+  const gantt = useGanttSchedule({ project, contractors, onProjectChange });
 
   return (
     <div style={{ padding: 20 }}>
@@ -49,7 +49,7 @@ export function GanttScheduleView({
           border: "1px solid #cbd5e1",
           borderRadius: 8,
           backgroundColor: "#fff",
-          overflow: "hidden"
+          overflow: "hidden",
         }}
       >
         <GanttWorksTablePane
@@ -76,5 +76,5 @@ export function GanttScheduleView({
         />
       </div>
     </div>
-  )
+  );
 }

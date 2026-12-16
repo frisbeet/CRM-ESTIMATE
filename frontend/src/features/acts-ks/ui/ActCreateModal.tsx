@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useState } from "react"
-import { estimateApi } from "../../../api/estimateApi"
-import type { ActCandidate, Contractor, Project } from "../../../types/estimate"
-import { formatMoney } from "../../../utils/estimateCalculations"
+import { useEffect, useMemo, useState } from "react";
+import { estimateApi } from "../../../api/estimateApi";
+import type {
+  ActCandidate,
+  Contractor,
+  Project,
+} from "../../../types/estimate";
+import { formatMoney } from "../../../utils/estimateCalculations";
 
 interface ActCreateModalProps {
-  isOpen: boolean
-  project: Project
-  contractors: Contractor[]
-  defaultTargetType: "client" | "contractor"
-  existingActsCount: number
-  onClose: () => void
-  onCreated: () => void
+  isOpen: boolean;
+  project: Project;
+  contractors: Contractor[];
+  defaultTargetType: "client" | "contractor";
+  existingActsCount: number;
+  onClose: () => void;
+  onCreated: () => void;
 }
 
 export function ActCreateModal({
@@ -20,115 +24,123 @@ export function ActCreateModal({
   defaultTargetType,
   existingActsCount,
   onClose,
-  onCreated
+  onCreated,
 }: ActCreateModalProps) {
-  const today = new Date().toISOString().slice(0, 10)
-  const firstDayOfMonth = `${today.slice(0, 8)}01`
+  const today = new Date().toISOString().slice(0, 10);
+  const firstDayOfMonth = `${today.slice(0, 8)}01`;
 
-  const [targetType, setTargetType] = useState<"client" | "contractor">(defaultTargetType)
-  const [contractorId, setContractorId] = useState<string>("")
-  const [actNumber, setActNumber] = useState(`КС-2 №${existingActsCount + 1}`)
-  const [actDate, setActDate] = useState(today)
-  const [periodFrom, setPeriodFrom] = useState(firstDayOfMonth)
-  const [periodTo, setPeriodTo] = useState(today)
-  const [note, setNote] = useState("")
+  const [targetType, setTargetType] = useState<"client" | "contractor">(
+    defaultTargetType,
+  );
+  const [contractorId, setContractorId] = useState<string>("");
+  const [actNumber, setActNumber] = useState(`КС-2 №${existingActsCount + 1}`);
+  const [actDate, setActDate] = useState(today);
+  const [periodFrom, setPeriodFrom] = useState(firstDayOfMonth);
+  const [periodTo, setPeriodTo] = useState(today);
+  const [note, setNote] = useState("");
 
-  const [candidates, setCandidates] = useState<ActCandidate[]>([])
-  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({})
-  const [customQuantities, setCustomQuantities] = useState<Record<string, number>>({})
-  const [typeFilter, setTypeFilter] = useState<string>("ALL")
-  const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [candidates, setCandidates] = useState<ActCandidate[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [customQuantities, setCustomQuantities] = useState<
+    Record<string, number>
+  >({});
+  const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return
-    setTargetType(defaultTargetType)
-    setActNumber(`КС-2 №${existingActsCount + 1}`)
-    if (defaultTargetType === "contractor" && !contractorId && contractors.length > 0) {
-      setContractorId(contractors[0].id)
+    if (!isOpen) return;
+    setTargetType(defaultTargetType);
+    setActNumber(`КС-2 №${existingActsCount + 1}`);
+    if (
+      defaultTargetType === "contractor" &&
+      !contractorId &&
+      contractors.length > 0
+    ) {
+      setContractorId(contractors[0].id);
     }
-  }, [isOpen, defaultTargetType, existingActsCount])
+  }, [isOpen, defaultTargetType, existingActsCount]);
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
     if (targetType === "contractor" && !contractorId) {
-      setCandidates([])
-      return
+      setCandidates([]);
+      return;
     }
 
-    setLoading(true)
+    setLoading(true);
     estimateApi
       .listActCandidates(project.id, {
         target_type: targetType,
         contractor_id: targetType === "contractor" ? contractorId : undefined,
         period_from: periodFrom,
-        period_to: periodTo
+        period_to: periodTo,
       })
       .then((list) => {
-        setCandidates(list)
-        const nextSel: Record<string, boolean> = {}
-        const nextQty: Record<string, number> = {}
+        setCandidates(list);
+        const nextSel: Record<string, boolean> = {};
+        const nextQty: Record<string, number> = {};
         list.forEach((c) => {
-          nextSel[c.item_id] = true
-          nextQty[c.item_id] = c.available_qty
-        })
-        setSelectedIds(nextSel)
-        setCustomQuantities(nextQty)
+          nextSel[c.item_id] = true;
+          nextQty[c.item_id] = c.available_qty;
+        });
+        setSelectedIds(nextSel);
+        setCustomQuantities(nextQty);
       })
       .catch((err) => alert(err?.message || "Ошибка подбора позиций"))
-      .finally(() => setLoading(false))
-  }, [isOpen, project.id, targetType, contractorId, periodFrom, periodTo])
+      .finally(() => setLoading(false));
+  }, [isOpen, project.id, targetType, contractorId, periodFrom, periodTo]);
 
   const filteredCandidates = useMemo(() => {
-    if (typeFilter === "ALL") return candidates
+    if (typeFilter === "ALL") return candidates;
     return candidates.filter((c) => {
-      const t = (c.item_type || "").toLowerCase()
-      if (typeFilter === "WORK") return t === "работа"
-      if (typeFilter === "MAT") return t === "материал"
-      return t !== "работа" && t !== "материал"
-    })
-  }, [candidates, typeFilter])
+      const t = (c.item_type || "").toLowerCase();
+      if (typeFilter === "WORK") return t === "работа";
+      if (typeFilter === "MAT") return t === "материал";
+      return t !== "работа" && t !== "материал";
+    });
+  }, [candidates, typeFilter]);
 
   const selectedItems = useMemo(
     () => candidates.filter((c) => selectedIds[c.item_id]),
-    [candidates, selectedIds]
-  )
+    [candidates, selectedIds],
+  );
 
   const subtotal = useMemo(() => {
     const sum = selectedItems.reduce((acc, c) => {
-      const qty = customQuantities[c.item_id] ?? c.available_qty
-      return acc + qty * c.unit_price
-    }, 0)
-    return Math.round(sum * 100) / 100
-  }, [selectedItems, customQuantities])
+      const qty = customQuantities[c.item_id] ?? c.available_qty;
+      return acc + qty * c.unit_price;
+    }, 0);
+    return Math.round(sum * 100) / 100;
+  }, [selectedItems, customQuantities]);
 
-  const vatRate = targetType === "client" ? project.vat_rate || 0 : 0
-  const vatAmount = Math.round(subtotal * (vatRate / 100) * 100) / 100
-  const grandTotal = Math.round((subtotal + vatAmount) * 100) / 100
+  const vatRate = targetType === "client" ? project.vat_rate || 0 : 0;
+  const vatAmount = Math.round(subtotal * (vatRate / 100) * 100) / 100;
+  const grandTotal = Math.round((subtotal + vatAmount) * 100) / 100;
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   const handleToggleAllVisible = (checked: boolean) => {
     setSelectedIds((prev) => {
-      const copy = { ...prev }
+      const copy = { ...prev };
       filteredCandidates.forEach((c) => {
-        copy[c.item_id] = checked
-      })
-      return copy
-    })
-  }
+        copy[c.item_id] = checked;
+      });
+      return copy;
+    });
+  };
 
   const handleSubmit = async () => {
     if (selectedItems.length === 0) {
-      alert("Выберите хотя бы одну позицию для включения в акт")
-      return
+      alert("Выберите хотя бы одну позицию для включения в акт");
+      return;
     }
     if (targetType === "contractor" && !contractorId) {
-      alert("Выберите подрядчика")
-      return
+      alert("Выберите подрядчика");
+      return;
     }
 
-    setSaving(true)
+    setSaving(true);
     try {
       await estimateApi.createAct(project.id, {
         act_number: actNumber.trim() || "КС-2 №1",
@@ -146,17 +158,17 @@ export function ActCreateModal({
           description: c.description,
           unit: c.unit,
           quantity: customQuantities[c.item_id] ?? c.available_qty,
-          unit_price: c.unit_price
-        }))
-      })
-      onCreated()
-      onClose()
+          unit_price: c.unit_price,
+        })),
+      });
+      onCreated();
+      onClose();
     } catch (err: any) {
-      alert(err?.message || "Ошибка создания акта")
+      alert(err?.message || "Ошибка создания акта");
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   return (
     <div
@@ -168,7 +180,7 @@ export function ActCreateModal({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 16
+        padding: 16,
       }}
     >
       <div
@@ -181,7 +193,7 @@ export function ActCreateModal({
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          boxShadow: "0 20px 35px rgba(0,0,0,0.25)"
+          boxShadow: "0 20px 35px rgba(0,0,0,0.25)",
         }}
       >
         <div
@@ -190,13 +202,20 @@ export function ActCreateModal({
             borderBottom: "1px solid #e2e8f0",
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "center"
+            alignItems: "center",
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 18 }}>📄 Формирование акта КС-2 / КС-3</h2>
+          <h2 style={{ margin: 0, fontSize: 18 }}>
+            📄 Формирование акта КС-2 / КС-3
+          </h2>
           <button
             onClick={onClose}
-            style={{ border: "none", background: "none", fontSize: 18, cursor: "pointer" }}
+            style={{
+              border: "none",
+              background: "none",
+              fontSize: 18,
+              cursor: "pointer",
+            }}
           >
             ✕
           </button>
@@ -210,17 +229,31 @@ export function ActCreateModal({
             borderBottom: "1px solid #e2e8f0",
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
-            gap: 12
+            gap: 12,
           }}
         >
           <div>
-            <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: 12,
+                color: "#475569",
+                marginBottom: 4,
+              }}
+            >
               Кому выставляется акт
             </label>
             <select
               value={targetType}
-              onChange={(e) => setTargetType(e.target.value as "client" | "contractor")}
-              style={{ width: "100%", padding: "6px 8px", borderRadius: 5, border: "1px solid #cbd5e1" }}
+              onChange={(e) =>
+                setTargetType(e.target.value as "client" | "contractor")
+              }
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                borderRadius: 5,
+                border: "1px solid #cbd5e1",
+              }}
             >
               <option value="client">🏢 Заказчику (цены сметы)</option>
               <option value="contractor">👷 Подрядчику (себестоимость)</option>
@@ -229,13 +262,25 @@ export function ActCreateModal({
 
           {targetType === "contractor" && (
             <div>
-              <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: 12,
+                  color: "#475569",
+                  marginBottom: 4,
+                }}
+              >
                 Подрядчик
               </label>
               <select
                 value={contractorId}
                 onChange={(e) => setContractorId(e.target.value)}
-                style={{ width: "100%", padding: "6px 8px", borderRadius: 5, border: "1px solid #cbd5e1" }}
+                style={{
+                  width: "100%",
+                  padding: "6px 8px",
+                  borderRadius: 5,
+                  border: "1px solid #cbd5e1",
+                }}
               >
                 <option value="">— Выберите подрядчика —</option>
                 {contractors.map((c) => (
@@ -248,49 +293,97 @@ export function ActCreateModal({
           )}
 
           <div>
-            <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: 12,
+                color: "#475569",
+                marginBottom: 4,
+              }}
+            >
               Номер акта
             </label>
             <input
               value={actNumber}
               onChange={(e) => setActNumber(e.target.value)}
-              style={{ width: "100%", padding: "6px 8px", borderRadius: 5, border: "1px solid #cbd5e1" }}
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                borderRadius: 5,
+                border: "1px solid #cbd5e1",
+              }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: 12,
+                color: "#475569",
+                marginBottom: 4,
+              }}
+            >
               Дата составления
             </label>
             <input
               type="date"
               value={actDate}
               onChange={(e) => setActDate(e.target.value)}
-              style={{ width: "100%", padding: "6px 8px", borderRadius: 5, border: "1px solid #cbd5e1" }}
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                borderRadius: 5,
+                border: "1px solid #cbd5e1",
+              }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: 12,
+                color: "#475569",
+                marginBottom: 4,
+              }}
+            >
               Период работ с
             </label>
             <input
               type="date"
               value={periodFrom}
               onChange={(e) => setPeriodFrom(e.target.value)}
-              style={{ width: "100%", padding: "6px 8px", borderRadius: 5, border: "1px solid #cbd5e1" }}
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                borderRadius: 5,
+                border: "1px solid #cbd5e1",
+              }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: 12,
+                color: "#475569",
+                marginBottom: 4,
+              }}
+            >
               Период работ по
             </label>
             <input
               type="date"
               value={periodTo}
               onChange={(e) => setPeriodTo(e.target.value)}
-              style={{ width: "100%", padding: "6px 8px", borderRadius: 5, border: "1px solid #cbd5e1" }}
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                borderRadius: 5,
+                border: "1px solid #cbd5e1",
+              }}
             />
           </div>
         </div>
@@ -300,11 +393,11 @@ export function ActCreateModal({
           style={{
             padding: "10px 20px",
             borderBottom: "1px solid #e2e8f0",
-                        display: "flex",
+            display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             gap: 10,
-            flexWrap: "wrap"
+            flexWrap: "wrap",
           }}
         >
           <div style={{ display: "flex", gap: 6 }}>
@@ -312,7 +405,7 @@ export function ActCreateModal({
               { id: "ALL", label: "Все доступные" },
               { id: "WORK", label: "🔨 Работы" },
               { id: "MAT", label: "📦 Материалы" },
-              { id: "OTHER", label: "🚜 Механизмы / Накладные" }
+              { id: "OTHER", label: "🚜 Механизмы / Накладные" },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -321,11 +414,12 @@ export function ActCreateModal({
                   padding: "4px 10px",
                   fontSize: 12,
                   fontWeight: typeFilter === tab.id ? 700 : 500,
-                  backgroundColor: typeFilter === tab.id ? "#2563eb" : "#f1f5f9",
+                  backgroundColor:
+                    typeFilter === tab.id ? "#2563eb" : "#f1f5f9",
                   color: typeFilter === tab.id ? "#fff" : "#334155",
                   border: "none",
                   borderRadius: 5,
-                  cursor: "pointer"
+                  cursor: "pointer",
                 }}
               >
                 {tab.label}
@@ -334,7 +428,8 @@ export function ActCreateModal({
           </div>
 
           <span style={{ fontSize: 12, color: "#64748b" }}>
-            Снятые галочки не теряются — они останутся доступными для следующего акта
+            Снятые галочки не теряются — они останутся доступными для следующего
+            акта
           </span>
         </div>
 
@@ -349,7 +444,13 @@ export function ActCreateModal({
               Нет выполненных и незаактированных позиций за выбранный период.
             </div>
           ) : (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: 13,
+              }}
+            >
               <thead>
                 <tr
                   style={{
@@ -358,7 +459,7 @@ export function ActCreateModal({
                     color: "#475569",
                     backgroundColor: "#fff",
                     position: "sticky",
-                    top: 0
+                    top: 0,
                   }}
                 >
                   <th style={{ padding: "8px 6px", width: 32 }}>
@@ -374,24 +475,56 @@ export function ActCreateModal({
                   <th style={{ padding: "8px 6px", width: 50 }}>№</th>
                   <th style={{ padding: "8px 6px" }}>Наименование / Раздел</th>
                   <th style={{ padding: "8px 6px", width: 65 }}>Ед.</th>
-                  <th style={{ padding: "8px 6px", width: 90, textAlign: "right" }}>Доступно</th>
-                  <th style={{ padding: "8px 6px", width: 95, textAlign: "right" }}>В акт</th>
-                  <th style={{ padding: "8px 6px", width: 105, textAlign: "right" }}>Цена</th>
-                  <th style={{ padding: "8px 6px", width: 115, textAlign: "right" }}>Сумма</th>
+                  <th
+                    style={{
+                      padding: "8px 6px",
+                      width: 90,
+                      textAlign: "right",
+                    }}
+                  >
+                    Доступно
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 6px",
+                      width: 95,
+                      textAlign: "right",
+                    }}
+                  >
+                    В акт
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 6px",
+                      width: 105,
+                      textAlign: "right",
+                    }}
+                  >
+                    Цена
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 6px",
+                      width: 115,
+                      textAlign: "right",
+                    }}
+                  >
+                    Сумма
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {filteredCandidates.map((c) => {
-                  const checked = !!selectedIds[c.item_id]
-                  const qty = customQuantities[c.item_id] ?? c.available_qty
-                  const rowSum = Math.round(qty * c.unit_price * 100) / 100
+                  const checked = !!selectedIds[c.item_id];
+                  const qty = customQuantities[c.item_id] ?? c.available_qty;
+                  const rowSum = Math.round(qty * c.unit_price * 100) / 100;
 
                   return (
                     <tr
                       key={c.item_id}
                       style={{
                         borderBottom: "1px solid #f1f5f9",
-                        backgroundColor: checked ? "#f0fdf4" : "#fff"
+                        backgroundColor: checked ? "#f0fdf4" : "#fff",
                       }}
                     >
                       <td style={{ padding: "8px 6px" }}>
@@ -399,20 +532,33 @@ export function ActCreateModal({
                           type="checkbox"
                           checked={checked}
                           onChange={(e) =>
-                            setSelectedIds((prev) => ({ ...prev, [c.item_id]: e.target.checked }))
+                            setSelectedIds((prev) => ({
+                              ...prev,
+                              [c.item_id]: e.target.checked,
+                            }))
                           }
                         />
                       </td>
-                      <td style={{ padding: "8px 6px", color: "#64748b" }}>{c.estimate_number}</td>
+                      <td style={{ padding: "8px 6px", color: "#64748b" }}>
+                        {c.estimate_number}
+                      </td>
                       <td style={{ padding: "8px 6px" }}>
                         <div style={{ fontWeight: 500 }}>{c.description}</div>
                         <div style={{ fontSize: 11, color: "#64748b" }}>
                           {c.section_name}
-                          {c.parent_work_title ? ` • ${c.parent_work_title}` : ""}
+                          {c.parent_work_title
+                            ? ` • ${c.parent_work_title}`
+                            : ""}
                         </div>
                       </td>
                       <td style={{ padding: "8px 6px" }}>{c.unit}</td>
-                      <td style={{ padding: "8px 6px", textAlign: "right", color: "#475569" }}>
+                      <td
+                        style={{
+                          padding: "8px 6px",
+                          textAlign: "right",
+                          color: "#475569",
+                        }}
+                      >
                         {c.available_qty}
                       </td>
                       <td style={{ padding: "8px 6px", textAlign: "right" }}>
@@ -426,27 +572,36 @@ export function ActCreateModal({
                           onChange={(e) => {
                             const val = Math.min(
                               c.available_qty,
-                              Math.max(0, Number(e.target.value) || 0)
-                            )
-                            setCustomQuantities((prev) => ({ ...prev, [c.item_id]: val }))
+                              Math.max(0, Number(e.target.value) || 0),
+                            );
+                            setCustomQuantities((prev) => ({
+                              ...prev,
+                              [c.item_id]: val,
+                            }));
                           }}
                           style={{
                             width: 80,
                             padding: "3px 6px",
                             textAlign: "right",
                             border: "1px solid #cbd5e1",
-                            borderRadius: 4
+                            borderRadius: 4,
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px 6px", textAlign: "right" }}>
                         {formatMoney(c.unit_price)}
                       </td>
-                      <td style={{ padding: "8px 6px", textAlign: "right", fontWeight: 600 }}>
+                      <td
+                        style={{
+                          padding: "8px 6px",
+                          textAlign: "right",
+                          fontWeight: 600,
+                        }}
+                      >
                         {formatMoney(rowSum)}
                       </td>
                     </tr>
-                  )
+                  );
                 })}
               </tbody>
             </table>
@@ -463,7 +618,7 @@ export function ActCreateModal({
             justifyContent: "space-between",
             alignItems: "center",
             flexWrap: "wrap",
-            gap: 12
+            gap: 12,
           }}
         >
           <input
@@ -476,15 +631,15 @@ export function ActCreateModal({
               padding: "7px 10px",
               fontSize: 13,
               border: "1px solid #cbd5e1",
-              borderRadius: 6
+              borderRadius: 6,
             }}
           />
 
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ textAlign: "right", fontSize: 13 }}>
               <div>
-                Выбрано позиций: <strong>{selectedItems.length}</strong> | Без НДС:{" "}
-                <strong>{formatMoney(subtotal)}</strong>
+                Выбрано позиций: <strong>{selectedItems.length}</strong> | Без
+                НДС: <strong>{formatMoney(subtotal)}</strong>
               </div>
               {vatRate > 0 && (
                 <div style={{ color: "#475569" }}>
@@ -504,10 +659,12 @@ export function ActCreateModal({
                 fontSize: 14,
                 fontWeight: 600,
                 color: "#fff",
-                backgroundColor: saving || selectedItems.length === 0 ? "#94a3b8" : "#16a34a",
+                backgroundColor:
+                  saving || selectedItems.length === 0 ? "#94a3b8" : "#16a34a",
                 border: "none",
                 borderRadius: 6,
-                cursor: saving || selectedItems.length === 0 ? "default" : "pointer"
+                cursor:
+                  saving || selectedItems.length === 0 ? "default" : "pointer",
               }}
             >
               {saving ? "Формируем..." : "✅ Сформировать акт"}
@@ -516,6 +673,5 @@ export function ActCreateModal({
         </div>
       </div>
     </div>
-  )
+  );
 }
-

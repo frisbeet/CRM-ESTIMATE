@@ -1,19 +1,23 @@
-import { useState } from "react"
-import type { Project, ProjectStage } from "../../../types/estimate"
-import { CRM_STAGES, getPreviousStages, getStageMeta } from "../model/crmStages"
-import { ProjectFilesBlock } from "./ProjectFilesBlock"
+import { useState } from "react";
+import type { Project, ProjectStage } from "../../../types/estimate";
+import {
+  CRM_STAGES,
+  getPreviousStages,
+  getStageMeta,
+} from "../model/crmStages";
+import { ProjectFilesBlock } from "./ProjectFilesBlock";
 
 interface StageTransitionModalProps {
-  project: Project
-  direction: "forward" | "backward"
-  initialTargetStage: ProjectStage
-  onClose: () => void
+  project: Project;
+  direction: "forward" | "backward";
+  initialTargetStage: ProjectStage;
+  onClose: () => void;
   onConfirm: (params: {
-    targetStage: ProjectStage
-    comment: string
-    warrantyStart?: string
-    warrantyMonths?: number
-  }) => Promise<void>
+    targetStage: ProjectStage;
+    comment: string;
+    warrantyStart?: string;
+    warrantyMonths?: number;
+  }) => Promise<void>;
 }
 
 export function StageTransitionModal({
@@ -21,39 +25,44 @@ export function StageTransitionModal({
   direction,
   initialTargetStage,
   onClose,
-  onConfirm
+  onConfirm,
 }: StageTransitionModalProps) {
-  const currentMeta = getStageMeta(project.stage)
-  const [targetStage, setTargetStage] = useState<ProjectStage>(initialTargetStage)
+  const currentMeta = getStageMeta(project.stage);
+  const [targetStage, setTargetStage] =
+    useState<ProjectStage>(initialTargetStage);
   const [comment, setComment] = useState(
-    direction === "forward" ? currentMeta.quickOutcomes[0] || "" : ""
-  )
-  const [warrantyStart, setWarrantyStart] = useState(new Date().toISOString().slice(0, 10))
-  const [warrantyMonths, setWarrantyMonths] = useState(project.warranty_months || 12)
-  const [submitting, setSubmitting] = useState(false)
+    direction === "forward" ? currentMeta.quickOutcomes[0] || "" : "",
+  );
+  const [warrantyStart, setWarrantyStart] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [warrantyMonths, setWarrantyMonths] = useState(
+    project.warranty_months || 12,
+  );
+  const [submitting, setSubmitting] = useState(false);
 
   const availableStages =
     direction === "forward"
       ? CRM_STAGES.filter((s) => s.order > currentMeta.order)
-      : getPreviousStages(project.stage)
+      : getPreviousStages(project.stage);
 
   const handleSubmit = async () => {
     if (direction === "backward" && !comment.trim()) {
-      alert("При возврате на доработку обязательно укажите комментарий / ТЗ")
-      return
+      alert("При возврате на доработку обязательно укажите комментарий / ТЗ");
+      return;
     }
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       await onConfirm({
         targetStage,
         comment: comment.trim(),
         warrantyStart: targetStage === "warranty" ? warrantyStart : undefined,
-        warrantyMonths: targetStage === "warranty" ? warrantyMonths : undefined
-      })
+        warrantyMonths: targetStage === "warranty" ? warrantyMonths : undefined,
+      });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <div
@@ -65,7 +74,7 @@ export function StageTransitionModal({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 16
+        padding: 16,
       }}
     >
       <div
@@ -76,7 +85,7 @@ export function StageTransitionModal({
           overflowY: "auto",
           backgroundColor: "#fff",
           borderRadius: 10,
-          padding: 20
+          padding: 20,
         }}
       >
         <h3 style={{ marginTop: 0, fontSize: 17 }}>
@@ -86,13 +95,25 @@ export function StageTransitionModal({
         </h3>
 
         <div style={{ marginBottom: 12 }}>
-          <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+          <label
+            style={{
+              display: "block",
+              fontSize: 12,
+              color: "#475569",
+              marginBottom: 4,
+            }}
+          >
             {direction === "forward" ? "Следующий этап:" : "Вернуть на этап:"}
           </label>
           <select
             value={targetStage}
             onChange={(e) => setTargetStage(e.target.value as ProjectStage)}
-            style={{ width: "100%", padding: "7px 9px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+            style={{
+              width: "100%",
+              padding: "7px 9px",
+              borderRadius: 6,
+              border: "1px solid #cbd5e1",
+            }}
           >
             {availableStages.map((st) => (
               <option key={st.id} value={st.id}>
@@ -120,7 +141,7 @@ export function StageTransitionModal({
                     border: "1px solid #cbd5e1",
                     backgroundColor: comment === preset ? "#dbeafe" : "#f8fafc",
                     color: "#1e3a8a",
-                    cursor: "pointer"
+                    cursor: "pointer",
                   }}
                 >
                   {preset}
@@ -139,29 +160,53 @@ export function StageTransitionModal({
               marginBottom: 12,
               padding: 10,
               backgroundColor: "#eef2ff",
-              borderRadius: 6
+              borderRadius: 6,
             }}
           >
             <div>
-              <label style={{ display: "block", fontSize: 12, color: "#3730a3", marginBottom: 4 }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: 12,
+                  color: "#3730a3",
+                  marginBottom: 4,
+                }}
+              >
                 Дата сдачи (старт гарантии)
               </label>
               <input
                 type="date"
                 value={warrantyStart}
                 onChange={(e) => setWarrantyStart(e.target.value)}
-                style={{ width: "100%", padding: 6, borderRadius: 5, border: "1px solid #cbd5e1" }}
+                style={{
+                  width: "100%",
+                  padding: 6,
+                  borderRadius: 5,
+                  border: "1px solid #cbd5e1",
+                }}
               />
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: 12, color: "#3730a3", marginBottom: 4 }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: 12,
+                  color: "#3730a3",
+                  marginBottom: 4,
+                }}
+              >
                 Срок гарантии (мес.)
               </label>
               <select
                 value={warrantyMonths}
                 onChange={(e) => setWarrantyMonths(Number(e.target.value))}
-                style={{ width: "100%", padding: 6, borderRadius: 5, border: "1px solid #cbd5e1" }}
+                style={{
+                  width: "100%",
+                  padding: 6,
+                  borderRadius: 5,
+                  border: "1px solid #cbd5e1",
+                }}
               >
                 <option value={12}>12 мес. (1 год)</option>
                 <option value={24}>24 мес. (2 года)</option>
@@ -173,7 +218,14 @@ export function StageTransitionModal({
         )}
 
         <div style={{ marginBottom: 12 }}>
-          <label style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}>
+          <label
+            style={{
+              display: "block",
+              fontSize: 12,
+              color: "#475569",
+              marginBottom: 4,
+            }}
+          >
             {direction === "forward"
               ? "Комментарий / итог этапа для следующего участника:"
               : "Причина возврата / ТЗ на доработку *:"}
@@ -187,7 +239,12 @@ export function StageTransitionModal({
                 ? "Например: Замер выполнен, высотные отметки и фото приложены"
                 : "Например: Удешевить смету на 15%, заменить керамогранит и светильники"
             }
-            style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1" }}
+            style={{
+              width: "100%",
+              padding: 8,
+              borderRadius: 6,
+              border: "1px solid #cbd5e1",
+            }}
           />
         </div>
 
@@ -207,7 +264,7 @@ export function StageTransitionModal({
               borderRadius: 6,
               border: "1px solid #cbd5e1",
               backgroundColor: "#f8fafc",
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             Отмена
@@ -222,17 +279,17 @@ export function StageTransitionModal({
               backgroundColor: direction === "forward" ? "#16a34a" : "#ea580c",
               border: "none",
               borderRadius: 6,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             {submitting
               ? "Сохраняем..."
               : direction === "forward"
-              ? "✅ Перевести на этап"
-              : "↩ Вернуть на доработку"}
+                ? "✅ Перевести на этап"
+                : "↩ Вернуть на доработку"}
           </button>
         </div>
       </div>
     </div>
-  )
+  );
 }

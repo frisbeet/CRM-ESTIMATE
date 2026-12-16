@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react"
-import { estimateApi } from "../../../api/estimateApi"
-import type { ProjectFile } from "../../../types/estimate"
-import { getStageMeta } from "../model/crmStages"
+import { useEffect, useRef, useState } from "react";
+import { estimateApi } from "../../../api/estimateApi";
+import type { ProjectFile } from "../../../types/estimate";
+import { getStageMeta } from "../model/crmStages";
 
 interface ProjectFilesBlockProps {
-  projectId: string
-  currentStage: string
-  compact?: boolean
+  projectId: string;
+  currentStage: string;
+  compact?: boolean;
 }
 
 const FILE_CATEGORIES = [
@@ -15,77 +15,81 @@ const FILE_CATEGORIES = [
   { id: "project_rd", label: "🏗️ Рабочий проект (РД)" },
   { id: "contract", label: "✍️ Договор / Скан" },
   { id: "photo_report", label: "📸 Фотоотчёт со стройки" },
-  { id: "other", label: "📄 Прочие документы" }
-]
+  { id: "other", label: "📄 Прочие документы" },
+];
 
 function defaultCategoryForStage(stage: string): string {
-  if (stage === "measurement") return "measurement"
-  if (stage === "design") return "design"
-  if (stage === "architecture") return "project_rd"
-  if (stage === "contract") return "contract"
-  if (stage === "construction" || stage === "handover") return "photo_report"
-  return "other"
+  if (stage === "measurement") return "measurement";
+  if (stage === "design") return "design";
+  if (stage === "architecture") return "project_rd";
+  if (stage === "contract") return "contract";
+  if (stage === "construction" || stage === "handover") return "photo_report";
+  return "other";
 }
 
 export function ProjectFilesBlock({
   projectId,
   currentStage,
-  compact = false
+  compact = false,
 }: ProjectFilesBlockProps) {
-  const [files, setFiles] = useState<ProjectFile[]>([])
-  const [category, setCategory] = useState(() => defaultCategoryForStage(currentStage))
-  const [comment, setComment] = useState("")
-  const [uploading, setUploading] = useState(false)
-  const inputRef = useRef<HTMLInputElement | null>(null)
+  const [files, setFiles] = useState<ProjectFile[]>([]);
+  const [category, setCategory] = useState(() =>
+    defaultCategoryForStage(currentStage),
+  );
+  const [comment, setComment] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const loadFiles = () => {
     estimateApi
       .listProjectFiles(projectId)
       .then(setFiles)
-      .catch(() => {})
-  }
+      .catch(() => {});
+  };
 
   useEffect(() => {
-    setCategory(defaultCategoryForStage(currentStage))
-    loadFiles()
-  }, [projectId, currentStage])
+    setCategory(defaultCategoryForStage(currentStage));
+    loadFiles();
+  }, [projectId, currentStage]);
 
-  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files || [])
-    if (selected.length === 0) return
+  const handleFilesSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const selected = Array.from(e.target.files || []);
+    if (selected.length === 0) return;
 
-    setUploading(true)
+    setUploading(true);
     try {
       await estimateApi.uploadProjectFiles(projectId, selected, {
         stage: currentStage,
         category,
-        comment: comment.trim()
-      })
-      setComment("")
-      loadFiles()
+        comment: comment.trim(),
+      });
+      setComment("");
+      loadFiles();
     } catch (err: any) {
-      alert(err?.message || "Ошибка загрузки файлов")
+      alert(err?.message || "Ошибка загрузки файлов");
     } finally {
-      setUploading(false)
-      if (inputRef.current) inputRef.current.value = ""
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
     }
-  }
+  };
 
   const handleDelete = async (fileId: string) => {
-    if (!window.confirm("Удалить этот файл из архива объекта?")) return
+    if (!window.confirm("Удалить этот файл из архива объекта?")) return;
     try {
-      await estimateApi.deleteProjectFile(fileId)
-      setFiles((prev) => prev.filter((f) => f.id !== fileId))
+      await estimateApi.deleteProjectFile(fileId);
+      setFiles((prev) => prev.filter((f) => f.id !== fileId));
     } catch (err: any) {
-      alert(err?.message || "Не удалось удалить файл")
+      alert(err?.message || "Не удалось удалить файл");
     }
-  }
+  };
 
   const formatSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} Б`
-    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} КБ`
-    return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`
-  }
+    if (bytes < 1024) return `${bytes} Б`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} КБ`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+  };
 
   return (
     <div
@@ -93,7 +97,7 @@ export function ProjectFilesBlock({
         padding: compact ? 10 : 14,
         backgroundColor: "#f8fafc",
         borderRadius: 8,
-        border: "1px solid #cbd5e1"
+        border: "1px solid #cbd5e1",
       }}
     >
       <div
@@ -103,14 +107,21 @@ export function ProjectFilesBlock({
           alignItems: "center",
           flexWrap: "wrap",
           gap: 8,
-          marginBottom: 10
+          marginBottom: 10,
         }}
       >
         <span style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>
           📎 Чертежи, фото и документы объекта ({files.length})
         </span>
 
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -119,7 +130,7 @@ export function ProjectFilesBlock({
               fontSize: 12,
               borderRadius: 5,
               border: "1px solid #cbd5e1",
-              backgroundColor: "#fff"
+              backgroundColor: "#fff",
             }}
           >
             {FILE_CATEGORIES.map((c) => (
@@ -139,7 +150,7 @@ export function ProjectFilesBlock({
               padding: "5px 8px",
               fontSize: 12,
               borderRadius: 5,
-              border: "1px solid #cbd5e1"
+              border: "1px solid #cbd5e1",
             }}
           />
 
@@ -163,7 +174,7 @@ export function ProjectFilesBlock({
               backgroundColor: uploading ? "#94a3b8" : "#2563eb",
               border: "none",
               borderRadius: 5,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             {uploading ? "Загружаем..." : "+ Прикрепить фото / файл"}
@@ -173,7 +184,8 @@ export function ProjectFilesBlock({
 
       {files.length === 0 ? (
         <div style={{ fontSize: 12, color: "#64748b" }}>
-          Пока нет прикреплённых файлов. Вы можете загрузить сразу несколько фото или PDF-чертежей.
+          Пока нет прикреплённых файлов. Вы можете загрузить сразу несколько
+          фото или PDF-чертежей.
         </div>
       ) : (
         <div
@@ -182,14 +194,14 @@ export function ProjectFilesBlock({
             gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))",
             gap: 8,
             maxHeight: compact ? 180 : 280,
-            overflowY: "auto"
+            overflowY: "auto",
           }}
         >
           {files.map((f) => {
-            const isImage = f.content_type.startsWith("image/")
-            const url = estimateApi.getProjectFileUrl(f.id)
-            const stMeta = getStageMeta(f.stage)
-            const catMeta = FILE_CATEGORIES.find((c) => c.id === f.category)
+            const isImage = f.content_type.startsWith("image/");
+            const url = estimateApi.getProjectFileUrl(f.id);
+            const stMeta = getStageMeta(f.stage);
+            const catMeta = FILE_CATEGORIES.find((c) => c.id === f.category);
 
             return (
               <div
@@ -202,7 +214,7 @@ export function ProjectFilesBlock({
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  gap: 6
+                  gap: 6,
                 }}
               >
                 <div>
@@ -216,7 +228,7 @@ export function ProjectFilesBlock({
                           height: 85,
                           objectFit: "cover",
                           borderRadius: 4,
-                          marginBottom: 6
+                          marginBottom: 6,
                         }}
                       />
                     </a>
@@ -232,7 +244,7 @@ export function ProjectFilesBlock({
                       fontWeight: 600,
                       color: "#1e40af",
                       textDecoration: "none",
-                      wordBreak: "break-word"
+                      wordBreak: "break-word",
                     }}
                   >
                     {isImage ? "🖼️ " : "📄 "}
@@ -240,22 +252,35 @@ export function ProjectFilesBlock({
                   </a>
 
                   <div style={{ fontSize: 10, color: "#64748b", marginTop: 2 }}>
-                    {catMeta?.label || "Файл"} • {stMeta.title} • {formatSize(f.file_size)}
+                    {catMeta?.label || "Файл"} • {stMeta.title} •{" "}
+                    {formatSize(f.file_size)}
                   </div>
 
                   {f.comment && (
-                    <div style={{ fontSize: 11, color: "#334155", marginTop: 3 }}>
+                    <div
+                      style={{ fontSize: 11, color: "#334155", marginTop: 3 }}
+                    >
                       💬 {f.comment}
                     </div>
                   )}
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
                   <a
                     href={url}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ fontSize: 11, color: "#2563eb", textDecoration: "none" }}
+                    style={{
+                      fontSize: 11,
+                      color: "#2563eb",
+                      textDecoration: "none",
+                    }}
                   >
                     Открыть ↗
                   </a>
@@ -268,17 +293,17 @@ export function ProjectFilesBlock({
                       background: "none",
                       color: "#dc2626",
                       fontSize: 11,
-                      cursor: "pointer"
+                      cursor: "pointer",
                     }}
                   >
                     Удалить
                   </button>
                 </div>
               </div>
-            )
+            );
           })}
         </div>
       )}
     </div>
-  )
+  );
 }

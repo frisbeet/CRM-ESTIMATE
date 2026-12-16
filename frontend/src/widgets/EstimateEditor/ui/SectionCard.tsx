@@ -1,44 +1,51 @@
-import { useMemo } from "react"
-import { AgGridReact } from "ag-grid-react"
-import type { Contractor, Item, Section } from "../../../types/estimate"
-import { createItemColumns } from "./itemColumns"
-import { SectionBulkActionsBar } from "../../../features/estimate-bulk-actions/ui/SectionBulkActionsBar"
-import { useSectionGridLogic } from "../model/useSectionGridLogic"
-import { SectionCardHeader } from "./SectionCardHeader"
+import { useMemo } from "react";
+import { AgGridReact } from "ag-grid-react";
+import type { Contractor, Item, Section } from "../../../types/estimate";
+import { createItemColumns } from "./itemColumns";
+import { SectionBulkActionsBar } from "../../../features/estimate-bulk-actions/ui/SectionBulkActionsBar";
+import { useSectionGridLogic } from "../model/useSectionGridLogic";
+import { SectionCardHeader } from "./SectionCardHeader";
 
 interface SectionCardProps {
-  section: Section
-  sectionIndex: number
-  searchQuery: string
-  typeFilter: string
-  isCollapsed: boolean
-  isDragged: boolean
-  isProjectLocked: boolean
-  contractors: Contractor[]
-  expandedWorkIds: Record<string, boolean>
-  onToggleCollapse: (sectionId: string) => void
-  onToggleExpand: (workId: string) => void
-  onToggleAllWorks: (workIds: string[], expand: boolean) => void
-  onDragStart: (idx: number) => void
-  onDrop: (idx: number) => void
-  onRenameSection: (sectionId: string, newName: string) => void
-  onDuplicateSection: (sectionId: string) => void
-  onDeleteSection: (sectionId: string, sectionName: string) => void
-  onAddItem: (sectionId: string) => void
-  onAddSubItem: (workItem: Item) => void
-  onDuplicateItem: (itemId: string) => void
-  onItemChange: (item: Item) => void
-  onDeleteItem: (itemId: string) => void
-  onBatchMarkup: (itemIds: string[], percent: number) => Promise<void>
-  onBatchDelete: (itemIds: string[]) => Promise<void>
-  onBatchAssignContractor: (itemIds: string[], contractorId: string | null) => Promise<void>
-  onReorderItems: (sectionId: string, newOrder: Item[], refreshGrid: () => void) => void
-  onSaveToCatalog: (itemId: string) => void
-  onOpenCatalogForItem: (item: Item) => void
-  onOpenCatalogForSection: (sectionId: string) => void
-  onQuickCreateContractor: (targetItem: Item) => void
-  onEditContractor: (contractor: Contractor) => void
-  onLockedAttempt: (message: string) => void
+  section: Section;
+  sectionIndex: number;
+  searchQuery: string;
+  typeFilter: string;
+  isCollapsed: boolean;
+  isDragged: boolean;
+  isProjectLocked: boolean;
+  contractors: Contractor[];
+  expandedWorkIds: Record<string, boolean>;
+  onToggleCollapse: (sectionId: string) => void;
+  onToggleExpand: (workId: string) => void;
+  onToggleAllWorks: (workIds: string[], expand: boolean) => void;
+  onDragStart: (idx: number) => void;
+  onDrop: (idx: number) => void;
+  onRenameSection: (sectionId: string, newName: string) => void;
+  onDuplicateSection: (sectionId: string) => void;
+  onDeleteSection: (sectionId: string, sectionName: string) => void;
+  onAddItem: (sectionId: string) => void;
+  onAddSubItem: (workItem: Item) => void;
+  onDuplicateItem: (itemId: string) => void;
+  onItemChange: (item: Item) => void;
+  onDeleteItem: (itemId: string) => void;
+  onBatchMarkup: (itemIds: string[], percent: number) => Promise<void>;
+  onBatchDelete: (itemIds: string[]) => Promise<void>;
+  onBatchAssignContractor: (
+    itemIds: string[],
+    contractorId: string | null,
+  ) => Promise<void>;
+  onReorderItems: (
+    sectionId: string,
+    newOrder: Item[],
+    refreshGrid: () => void,
+  ) => void;
+  onSaveToCatalog: (itemId: string) => void;
+  onOpenCatalogForItem: (item: Item) => void;
+  onOpenCatalogForSection: (sectionId: string) => void;
+  onQuickCreateContractor: (targetItem: Item) => void;
+  onEditContractor: (contractor: Contractor) => void;
+  onLockedAttempt: (message: string) => void;
 }
 
 export function SectionCard({
@@ -73,7 +80,7 @@ export function SectionCard({
   onOpenCatalogForSection,
   onQuickCreateContractor,
   onEditContractor,
-  onLockedAttempt
+  onLockedAttempt,
 }: SectionCardProps) {
   const {
     gridRef,
@@ -86,15 +93,15 @@ export function SectionCard({
     sectionTotal,
     rowNumWidth,
     handleSelectionChanged,
-    clearSelection
+    clearSelection,
   } = useSectionGridLogic({
     items: section.items || [],
     searchQuery,
     typeFilter,
-    expandedWorkIds
-  })
+    expandedWorkIds,
+  });
 
-  const effectiveCollapsed = isFiltering ? false : isCollapsed
+  const effectiveCollapsed = isFiltering ? false : isCollapsed;
 
   const columnDefs = useMemo(
     () =>
@@ -112,7 +119,7 @@ export function SectionCard({
         onOpenCatalogForItem,
         onQuickCreateContractor,
         onEditContractor,
-        onLockedAttempt
+        onLockedAttempt,
       }),
     [
       rowNumWidth,
@@ -128,22 +135,22 @@ export function SectionCard({
       onOpenCatalogForItem,
       onQuickCreateContractor,
       onEditContractor,
-      onLockedAttempt
-    ]
-  )
+      onLockedAttempt,
+    ],
+  );
 
   return (
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={() => {
-        if (!isProjectLocked) onDrop(sectionIndex)
+        if (!isProjectLocked) onDrop(sectionIndex);
       }}
       style={{
         marginBottom: 20,
         padding: 12,
         borderRadius: 8,
         border: isDragged ? "2px dashed #2563eb" : "1px solid #e2e8f0",
-        backgroundColor: "#fff"
+        backgroundColor: "#fff",
       }}
     >
       <SectionCardHeader
@@ -174,22 +181,27 @@ export function SectionCard({
               selectedCount={selectedIds.length}
               contractors={contractors}
               onApplyMarkup={async (pct) => {
-                await onBatchMarkup(selectedIds, pct)
-                clearSelection()
+                await onBatchMarkup(selectedIds, pct);
+                clearSelection();
               }}
               onAssignContractor={async (contractorId) => {
-                await onBatchAssignContractor(selectedIds, contractorId)
-                clearSelection()
+                await onBatchAssignContractor(selectedIds, contractorId);
+                clearSelection();
               }}
               onDeleteSelected={async () => {
-                if (!window.confirm(`Удалить выбранные позиции (${selectedIds.length} шт.)?`)) return
-                await onBatchDelete(selectedIds)
-                clearSelection()
+                if (
+                  !window.confirm(
+                    `Удалить выбранные позиции (${selectedIds.length} шт.)?`,
+                  )
+                )
+                  return;
+                await onBatchDelete(selectedIds);
+                clearSelection();
               }}
             />
           )}
 
-        <div className="ag-theme-alpine" style={{ width: "100%" }}>
+          <div className="ag-theme-alpine" style={{ width: "100%" }}>
             <AgGridReact
               ref={gridRef}
               rowData={visibleItems}
@@ -200,31 +212,40 @@ export function SectionCard({
               rowDragManaged={!isProjectLocked}
               icons={{
                 rowDrag:
-                  '<span style="cursor: grab; font-size: 15px; color: #64748b; font-weight: 700;">⋮⋮</span>'
+                  '<span style="cursor: grab; font-size: 15px; color: #64748b; font-weight: 700;">⋮⋮</span>',
               }}
               onRowDragEnd={(e) => {
-                if (isProjectLocked) return
-                const newOrder: Item[] = []
+                if (isProjectLocked) return;
+                const newOrder: Item[] = [];
                 e.api.forEachNode((node) => {
-                  if (node.data) newOrder.push(node.data)
-                })
-                onReorderItems(section.id, newOrder, () => e.api.refreshCells({ force: true }))
+                  if (node.data) newOrder.push(node.data);
+                });
+                onReorderItems(section.id, newOrder, () =>
+                  e.api.refreshCells({ force: true }),
+                );
               }}
               onSelectionChanged={(e) => {
-                handleSelectionChanged()
-                e.api.refreshCells({ columns: ["select"], force: true })
-                e.api.refreshHeader()
+                handleSelectionChanged();
+                e.api.refreshCells({ columns: ["select"], force: true });
+                e.api.refreshHeader();
               }}
               onCellValueChanged={(e) => {
-                if (!e.data) return
-                onItemChange(e.data)
+                if (!e.data) return;
+                onItemChange(e.data);
               }}
               getRowId={(params) => params.data.id}
             />
           </div>
 
           {!isProjectLocked && (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                marginTop: 8,
+              }}
+            >
               <button
                 onClick={() => onAddItem(section.id)}
                 style={{
@@ -235,7 +256,7 @@ export function SectionCard({
                   backgroundColor: "#eff6ff",
                   border: "1px solid #bfdbfe",
                   borderRadius: 6,
-                  cursor: "pointer"
+                  cursor: "pointer",
                 }}
               >
                 + Добавить работу
@@ -251,7 +272,7 @@ export function SectionCard({
                   backgroundColor: "#f1f5f9",
                   border: "1px solid #cbd5e1",
                   borderRadius: 6,
-                  cursor: "pointer"
+                  cursor: "pointer",
                 }}
               >
                 📚 Из справочника
@@ -261,5 +282,5 @@ export function SectionCard({
         </>
       )}
     </div>
-  )
+  );
 }

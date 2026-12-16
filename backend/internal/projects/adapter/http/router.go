@@ -95,4 +95,11 @@ func (h *ProjectHandler) RegisterRoutes(router *gin.Engine) {
 	router.GET("/files/:fileId", h.DownloadProjectFile)
 	router.DELETE("/files/:fileId", h.DeleteProjectFile)
 	router.POST("/projects/:id/import-excel", h.ImportExcelIntoExistingProject)
+	// Авторизация, сотрудники и персональные задачи
+	router.POST("/auth/login", h.Login)
+	router.GET("/auth/me", h.GetMe)
+	router.GET("/users", h.ListUsers)
+	router.POST("/users", h.CreateUser)
+	router.PUT("/users/:id", h.UpdateUser)
+	router.GET("/tasks/my", h.ListMyTasks)
 }

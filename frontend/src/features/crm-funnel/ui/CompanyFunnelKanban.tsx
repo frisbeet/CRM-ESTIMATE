@@ -1,85 +1,104 @@
-import { useMemo, useState } from "react"
-import { crmApi } from "../api/crmApi"
-import type { Project, ProjectStage } from "../../../types/estimate"
+import { useMemo, useState } from "react";
+import type { Project, ProjectStage } from "../../../types/estimate";
+import { useAuth } from "../../auth/model/AuthContext";
+import { crmApi } from "../api/crmApi";
 import {
   CRM_STAGES,
   getNextStageMeta,
   getPreviousStages,
-  getStageMeta
-} from "../model/crmStages"
-import { CrmCardItem } from "./CrmCardItem"
-import { ProjectCrmModal } from "./ProjectCrmModal"
-import { StageTransitionModal } from "./StageTransitionModal"
+  getStageMeta,
+  isUserInvolvedInProject,
+} from "../model/crmStages";
+import { CrmCardItem } from "./CrmCardItem";
+import { ProjectCrmModal } from "./ProjectCrmModal";
+import { StageTransitionModal } from "./StageTransitionModal";
 
 interface CompanyFunnelKanbanProps {
-  projects: Project[]
-  onSelectProject: (projectId: string) => void
-  onProjectsUpdated: () => void
-  onSwitchToTable: () => void
+  projects: Project[];
+  onSelectProject: (projectId: string) => void;
+  onProjectsUpdated: () => void;
+  onSwitchToTable: () => void;
 }
 
 export function CompanyFunnelKanban({
   projects,
   onSelectProject,
   onProjectsUpdated,
-  onSwitchToTable
+  onSwitchToTable,
 }: CompanyFunnelKanbanProps) {
-  const [roleFilter, setRoleFilter] = useState<string>("ALL")
-  const [searchQuery, setSearchQuery] = useState("")
-  const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null)
-  const [modalProject, setModalProject] = useState<Project | null | undefined>(undefined)
+  const { user } = useAuth();
+  const [onlyMine, setOnlyMine] = useState<boolean>(
+    () => user?.role !== "admin",
+  );
+  const [roleFilter, setRoleFilter] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
+  const [modalProject, setModalProject] = useState<Project | null | undefined>(
+    undefined,
+  );
 
   const [transitionState, setTransitionState] = useState<{
-    project: Project
-    direction: "forward" | "backward"
-    targetStage: ProjectStage
-  } | null>(null)
+    project: Project;
+    direction: "forward" | "backward";
+    targetStage: ProjectStage;
+  } | null>(null);
 
   const filteredProjects = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
+    const q = searchQuery.trim().toLowerCase();
     return projects.filter((p) => {
-      if (roleFilter === "DESIGN" && !p.designer_name) return false
-      if (roleFilter === "ARCH" && !p.architect_name) return false
-      if (roleFilter === "EST" && !p.estimator_name) return false
-      if (roleFilter === "BUILD" && !p.foreman_name) return false
+      if (onlyMine && user && !isUserInvolvedInProject(p, user)) return false;
+      if (roleFilter === "DESIGN" && !p.designer_name) return false;
+      if (roleFilter === "ARCH" && !p.architect_name) return false;
+      if (roleFilter === "EST" && !p.estimator_name) return false;
+      if (roleFilter === "BUILD" && !p.foreman_name) return false;
 
       if (q) {
         const hay = `${p.name} ${p.client_name || ""} ${p.lead_source || ""} ${
           p.object_address || ""
-        }`.toLowerCase()
-        if (!hay.includes(q)) return false
+        }`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
-      return true
-    })
-  }, [projects, roleFilter, searchQuery])
+      return true;
+    });
+  }, [projects, onlyMine, user, roleFilter, searchQuery]);
 
   const openForward = (proj: Project, explicitTarget?: ProjectStage) => {
-    const next = explicitTarget ? getStageMeta(explicitTarget) : getNextStageMeta(proj.stage)
-    if (!next) return
-    setTransitionState({ project: proj, direction: "forward", targetStage: next.id })
-  }
+    const next = explicitTarget
+      ? getStageMeta(explicitTarget)
+      : getNextStageMeta(proj.stage);
+    if (!next) return;
+    setTransitionState({
+      project: proj,
+      direction: "forward",
+      targetStage: next.id,
+    });
+  };
 
   const openBackward = (proj: Project, explicitTarget?: ProjectStage) => {
-    const prev = getPreviousStages(proj.stage)
-    if (prev.length === 0) return
-    const target = explicitTarget || prev[prev.length - 1].id
-    setTransitionState({ project: proj, direction: "backward", targetStage: target })
-  }
+    const prev = getPreviousStages(proj.stage);
+    if (prev.length === 0) return;
+    const target = explicitTarget || prev[prev.length - 1].id;
+    setTransitionState({
+      project: proj,
+      direction: "backward",
+      targetStage: target,
+    });
+  };
 
   const handleDropToStage = (targetStage: ProjectStage) => {
-    if (!draggedProjectId) return
-    const proj = projects.find((p) => p.id === draggedProjectId)
-    setDraggedProjectId(null)
-    if (!proj || (proj.stage || "lead") === targetStage) return
+    if (!draggedProjectId) return;
+    const proj = projects.find((p) => p.id === draggedProjectId);
+    setDraggedProjectId(null);
+    if (!proj || (proj.stage || "lead") === targetStage) return;
 
-    const fromMeta = getStageMeta(proj.stage)
-    const toMeta = getStageMeta(targetStage)
+    const fromMeta = getStageMeta(proj.stage);
+    const toMeta = getStageMeta(targetStage);
     if (toMeta.order < fromMeta.order) {
-      openBackward(proj, targetStage)
+      openBackward(proj, targetStage);
     } else {
-      openForward(proj, targetStage)
+      openForward(proj, targetStage);
     }
-  }
+  };
 
   return (
     <div style={{ padding: 20 }}>
@@ -90,7 +109,7 @@ export function CompanyFunnelKanban({
           alignItems: "center",
           flexWrap: "wrap",
           gap: 12,
-          marginBottom: 16
+          marginBottom: 16,
         }}
       >
         <div>
@@ -98,11 +117,19 @@ export function CompanyFunnelKanban({
             🏗️ Воронка объектов строительной компании
           </h1>
           <div style={{ fontSize: 13, color: "#475569" }}>
-            Используйте «Далее →» или перетаскивание • На каждом этапе фиксируется итог, фото или возврат на доработку
+            Дизайнер и проектировщик ведут свои объекты от замера/проекта до
+            авторского надзора на стройке
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 10,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
           <button
             onClick={() => setModalProject(null)}
             style={{
@@ -113,7 +140,7 @@ export function CompanyFunnelKanban({
               backgroundColor: "#16a34a",
               border: "none",
               borderRadius: 6,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             + Новая заявка (Лид)
@@ -129,7 +156,7 @@ export function CompanyFunnelKanban({
               backgroundColor: "#f1f5f9",
               border: "1px solid #cbd5e1",
               borderRadius: 6,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             📋 Реестр списком
@@ -147,16 +174,33 @@ export function CompanyFunnelKanban({
           padding: "10px 14px",
           backgroundColor: "#f8fafc",
           borderRadius: 8,
-          border: "1px solid #e2e8f0"
+          border: "1px solid #e2e8f0",
         }}
       >
-        <span style={{ fontSize: 13, fontWeight: 600, color: "#334155" }}>Отдел / Роль:</span>
+        <button
+          onClick={() => setOnlyMine((v) => !v)}
+          style={{
+            padding: "5px 12px",
+            fontSize: 12,
+            fontWeight: 700,
+            backgroundColor: onlyMine ? "#0f172a" : "#fff",
+            color: onlyMine ? "#fff" : "#334155",
+            border: "1px solid #0f172a",
+            borderRadius: 6,
+            cursor: "pointer",
+          }}
+        >
+          {onlyMine ? "👤 Мои объекты (вкл)" : "🌐 Все объекты компании"}
+        </button>
+
+        <span style={{ color: "#cbd5e1" }}>|</span>
+
         {[
-          { id: "ALL", label: "Все объекты" },
-          { id: "DESIGN", label: "🎨 С дизайнером" },
-          { id: "ARCH", label: "📐 С проектировщиком" },
-          { id: "EST", label: "🧮 На осмечивании" },
-          { id: "BUILD", label: "🚧 На стройке" }
+          { id: "ALL", label: "Все отделы" },
+          { id: "DESIGN", label: "🎨 Дизайн / Надзор" },
+          { id: "ARCH", label: "📐 Проект / Надзор" },
+          { id: "EST", label: "🧮 Осмечивание" },
+          { id: "BUILD", label: "🚧 Стройка" },
         ].map((f) => (
           <button
             key={f.id}
@@ -169,7 +213,7 @@ export function CompanyFunnelKanban({
               color: roleFilter === f.id ? "#fff" : "#334155",
               border: "1px solid #cbd5e1",
               borderRadius: 6,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             {f.label}
@@ -180,31 +224,30 @@ export function CompanyFunnelKanban({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="🔍 Поиск по объекту, клиенту, источнику..."
+          placeholder="🔍 Поиск по объекту, клиенту..."
           style={{
             flex: 1,
-            minWidth: 220,
+            minWidth: 200,
             padding: "6px 10px",
             fontSize: 13,
             border: "1px solid #cbd5e1",
-            borderRadius: 6
+            borderRadius: 6,
           }}
         />
       </div>
-
       <div
         style={{
           display: "flex",
           gap: 12,
           overflowX: "auto",
           paddingBottom: 16,
-          alignItems: "flex-start"
+          alignItems: "flex-start",
         }}
       >
         {CRM_STAGES.map((stageMeta) => {
           const colProjects = filteredProjects.filter(
-            (p) => (p.stage || "lead") === stageMeta.id
-          )
+            (p) => (p.stage || "lead") === stageMeta.id,
+          );
 
           return (
             <div
@@ -219,7 +262,7 @@ export function CompanyFunnelKanban({
                 border: "1px solid #cbd5e1",
                 display: "flex",
                 flexDirection: "column",
-                maxHeight: "76vh"
+                maxHeight: "76vh",
               }}
             >
               <div
@@ -228,7 +271,7 @@ export function CompanyFunnelKanban({
                   backgroundColor: stageMeta.bg,
                   borderBottom: `2px solid ${stageMeta.color}`,
                   borderTopLeftRadius: 8,
-                  borderTopRightRadius: 8
+                  borderTopRightRadius: 8,
                 }}
               >
                 <div
@@ -238,7 +281,7 @@ export function CompanyFunnelKanban({
                     alignItems: "center",
                     fontWeight: 700,
                     fontSize: 13,
-                    color: stageMeta.color
+                    color: stageMeta.color,
                   }}
                 >
                   <span>{stageMeta.title}</span>
@@ -247,7 +290,7 @@ export function CompanyFunnelKanban({
                       padding: "1px 7px",
                       borderRadius: 999,
                       backgroundColor: "#fff",
-                      fontSize: 12
+                      fontSize: 12,
                     }}
                   >
                     {colProjects.length}
@@ -258,7 +301,15 @@ export function CompanyFunnelKanban({
                 </div>
               </div>
 
-              <div style={{ padding: 8, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+              <div
+                style={{
+                  padding: 8,
+                  overflowY: "auto",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                }}
+              >
                 {colProjects.map((proj) => (
                   <CrmCardItem
                     key={proj.id}
@@ -272,7 +323,7 @@ export function CompanyFunnelKanban({
                 ))}
               </div>
             </div>
-          )
+          );
         })}
       </div>
 
@@ -290,24 +341,27 @@ export function CompanyFunnelKanban({
           direction={transitionState.direction}
           initialTargetStage={transitionState.targetStage}
           onClose={() => setTransitionState(null)}
-          onConfirm={async ({ targetStage, comment, warrantyStart, warrantyMonths }) => {
+          onConfirm={async ({
+            targetStage,
+            comment,
+            warrantyStart,
+            warrantyMonths,
+          }) => {
             try {
               await crmApi.transitionProjectStage(transitionState.project.id, {
                 to_stage: targetStage,
                 reason: comment,
                 warranty_start: warrantyStart,
-                warranty_months: warrantyMonths
-              })
-                            setTransitionState(null)
-              onProjectsUpdated()
+                warranty_months: warrantyMonths,
+              });
+              setTransitionState(null);
+              onProjectsUpdated();
             } catch (err: any) {
-              alert(err?.message || "Не удалось выполнить переход")
+              alert(err?.message || "Не удалось выполнить переход");
             }
           }}
         />
       )}
     </div>
-  )
+  );
 }
-
-              

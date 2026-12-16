@@ -1,14 +1,14 @@
-import { useState } from "react"
-import { estimateApi } from "../../../api/estimateApi"
-import type { Act } from "../../../types/estimate"
-import { formatMoney } from "../../../utils/estimateCalculations"
+import { useState } from "react";
+import { estimateApi } from "../../../api/estimateApi";
+import type { Act } from "../../../types/estimate";
+import { formatMoney } from "../../../utils/estimateCalculations";
 
 interface ActDetailsModalProps {
-  act: Act | null
-  projectName: string
-  previousActsTotal: number
-  onClose: () => void
-  onActUpdated: (updated: Act) => void
+  act: Act | null;
+  projectName: string;
+  previousActsTotal: number;
+  onClose: () => void;
+  onActUpdated: (updated: Act) => void;
 }
 
 export function ActDetailsModal({
@@ -16,45 +16,50 @@ export function ActDetailsModal({
   projectName,
   previousActsTotal,
   onClose,
-  onActUpdated
+  onActUpdated,
 }: ActDetailsModalProps) {
-  const [formView, setFormView] = useState<"ks2" | "ks3">("ks2")
-  const [busy, setBusy] = useState(false)
+  const [formView, setFormView] = useState<"ks2" | "ks3">("ks2");
+  const [busy, setBusy] = useState(false);
 
-  if (!act) return null
+  if (!act) return null;
 
-  const isDraft = act.status === "draft"
-  const items = act.items || []
+  const isDraft = act.status === "draft";
+  const items = act.items || [];
 
   const handleRemoveItem = async (actItemId: string) => {
-    if (!window.confirm("Убрать эту позицию из акта? Она останется доступной для следующих актов.")) {
-      return
+    if (
+      !window.confirm(
+        "Убрать эту позицию из акта? Она останется доступной для следующих актов.",
+      )
+    ) {
+      return;
     }
-    setBusy(true)
+    setBusy(true);
     try {
-      const updated = await estimateApi.removeActItem(act.id, actItemId)
-      onActUpdated(updated)
+      const updated = await estimateApi.removeActItem(act.id, actItemId);
+      onActUpdated(updated);
     } catch (err: any) {
-      alert(err?.message || "Не удалось удалить позицию")
+      alert(err?.message || "Не удалось удалить позицию");
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const handleToggleSign = async () => {
-    const nextStatus = isDraft ? "signed" : "draft"
-    setBusy(true)
+    const nextStatus = isDraft ? "signed" : "draft";
+    setBusy(true);
     try {
-      await estimateApi.updateActStatus(act.id, nextStatus)
-      onActUpdated({ ...act, status: nextStatus })
+      await estimateApi.updateActStatus(act.id, nextStatus);
+      onActUpdated({ ...act, status: nextStatus });
     } catch (err: any) {
-      alert(err?.message || "Не удалось изменить статус")
+      alert(err?.message || "Не удалось изменить статус");
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
-  const cumulativeTotal = Math.round((previousActsTotal + act.total_with_vat) * 100) / 100
+  const cumulativeTotal =
+    Math.round((previousActsTotal + act.total_with_vat) * 100) / 100;
 
   return (
     <div
@@ -66,7 +71,7 @@ export function ActDetailsModal({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 16
+        padding: 16,
       }}
     >
       <div
@@ -79,7 +84,7 @@ export function ActDetailsModal({
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          boxShadow: "0 20px 35px rgba(0,0,0,0.25)"
+          boxShadow: "0 20px 35px rgba(0,0,0,0.25)",
         }}
       >
         <div
@@ -90,7 +95,7 @@ export function ActDetailsModal({
             justifyContent: "space-between",
             alignItems: "center",
             gap: 12,
-            flexWrap: "wrap"
+            flexWrap: "wrap",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -104,7 +109,7 @@ export function ActDetailsModal({
                 fontWeight: 700,
                 borderRadius: 999,
                 backgroundColor: isDraft ? "#fef3c7" : "#dcfce7",
-                color: isDraft ? "#92400e" : "#166534"
+                color: isDraft ? "#92400e" : "#166534",
               }}
             >
               {isDraft ? "📝 Черновик" : "✅ Подписан"}
@@ -122,7 +127,7 @@ export function ActDetailsModal({
                 color: formView === "ks2" ? "#fff" : "#334155",
                 border: "none",
                 borderRadius: 6,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               Форма КС-2 (детально)
@@ -138,7 +143,7 @@ export function ActDetailsModal({
                 color: formView === "ks3" ? "#fff" : "#334155",
                 border: "none",
                 borderRadius: 6,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               Справка КС-3
@@ -153,7 +158,7 @@ export function ActDetailsModal({
                 backgroundColor: "#f8fafc",
                 border: "1px solid #cbd5e1",
                 borderRadius: 6,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               🖨 Печать
@@ -161,7 +166,13 @@ export function ActDetailsModal({
 
             <button
               onClick={onClose}
-              style={{ border: "none", background: "none", fontSize: 18, cursor: "pointer", marginLeft: 6 }}
+              style={{
+                border: "none",
+                background: "none",
+                fontSize: 18,
+                cursor: "pointer",
+                marginLeft: 6,
+              }}
             >
               ✕
             </button>
@@ -177,7 +188,7 @@ export function ActDetailsModal({
               borderRadius: 6,
               border: "1px solid #e2e8f0",
               fontSize: 13,
-              lineHeight: 1.6
+              lineHeight: 1.6,
             }}
           >
             <div>
@@ -190,7 +201,8 @@ export function ActDetailsModal({
                 : `Подрядчик: ${act.contractor_name || "Не указан"} (себестоимость)`}
             </div>
             <div>
-              <strong>Отчётный период:</strong> с {act.period_from} по {act.period_to}
+              <strong>Отчётный период:</strong> с {act.period_from} по{" "}
+              {act.period_to}
             </div>
             {act.note && (
               <div>
@@ -200,27 +212,63 @@ export function ActDetailsModal({
           </div>
 
           {formView === "ks2" ? (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: 13,
+              }}
+            >
               <thead>
-                <tr style={{ backgroundColor: "#f1f5f9", borderBottom: "2px solid #cbd5e1", textAlign: "left" }}>
+                <tr
+                  style={{
+                    backgroundColor: "#f1f5f9",
+                    borderBottom: "2px solid #cbd5e1",
+                    textAlign: "left",
+                  }}
+                >
                   <th style={{ padding: 8, width: 55 }}>№ поз.</th>
                   <th style={{ padding: 8 }}>Наименование работ / затрат</th>
                   <th style={{ padding: 8, width: 70 }}>Ед. изм.</th>
-                  <th style={{ padding: 8, width: 95, textAlign: "right" }}>Кол-во</th>
-                  <th style={{ padding: 8, width: 115, textAlign: "right" }}>Цена (₽)</th>
-                  <th style={{ padding: 8, width: 125, textAlign: "right" }}>Стоимость (₽)</th>
+                  <th style={{ padding: 8, width: 95, textAlign: "right" }}>
+                    Кол-во
+                  </th>
+                  <th style={{ padding: 8, width: 115, textAlign: "right" }}>
+                    Цена (₽)
+                  </th>
+                  <th style={{ padding: 8, width: 125, textAlign: "right" }}>
+                    Стоимость (₽)
+                  </th>
                   {isDraft && <th style={{ padding: 8, width: 44 }} />}
                 </tr>
               </thead>
               <tbody>
                 {items.map((it) => (
                   <tr key={it.id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                    <td style={{ padding: 8, color: "#64748b" }}>{it.estimate_number}</td>
+                    <td style={{ padding: 8, color: "#64748b" }}>
+                      {it.estimate_number}
+                    </td>
                     <td style={{ padding: 8 }}>{it.description}</td>
                     <td style={{ padding: 8 }}>{it.unit}</td>
-                    <td style={{ padding: 8, textAlign: "right", fontWeight: 600 }}>{it.quantity}</td>
-                    <td style={{ padding: 8, textAlign: "right" }}>{formatMoney(it.unit_price)}</td>
-                    <td style={{ padding: 8, textAlign: "right", fontWeight: 600 }}>
+                    <td
+                      style={{
+                        padding: 8,
+                        textAlign: "right",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {it.quantity}
+                    </td>
+                    <td style={{ padding: 8, textAlign: "right" }}>
+                      {formatMoney(it.unit_price)}
+                    </td>
+                    <td
+                      style={{
+                        padding: 8,
+                        textAlign: "right",
+                        fontWeight: 600,
+                      }}
+                    >
                       {formatMoney(it.total_cost)}
                     </td>
                     {isDraft && (
@@ -236,7 +284,7 @@ export function ActDetailsModal({
                             backgroundColor: "#fee2e2",
                             border: "1px solid #fecaca",
                             borderRadius: 4,
-                            cursor: "pointer"
+                            cursor: "pointer",
                           }}
                         >
                           ✕
@@ -252,10 +300,24 @@ export function ActDetailsModal({
               <h3 style={{ marginTop: 0, fontSize: 16 }}>
                 Справка о стоимости выполненных работ и затрат (Форма КС-3)
               </h3>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  fontSize: 13,
+                }}
+              >
                 <thead>
-                  <tr style={{ backgroundColor: "#f1f5f9", borderBottom: "2px solid #cbd5e1", textAlign: "left" }}>
-                    <th style={{ padding: 10 }}>Наименование пусковых комплексов, этапов, объектов</th>
+                  <tr
+                    style={{
+                      backgroundColor: "#f1f5f9",
+                      borderBottom: "2px solid #cbd5e1",
+                      textAlign: "left",
+                    }}
+                  >
+                    <th style={{ padding: 10 }}>
+                      Наименование пусковых комплексов, этапов, объектов
+                    </th>
                     <th style={{ padding: 10, width: 170, textAlign: "right" }}>
                       С начала строительства (₽)
                     </th>
@@ -269,16 +331,30 @@ export function ActDetailsModal({
                     <td style={{ padding: 10 }}>
                       Всего работ и затрат по объекту «{projectName}» (без НДС)
                     </td>
-                    <td style={{ padding: 10, textAlign: "right", fontWeight: 600 }}>
+                    <td
+                      style={{
+                        padding: 10,
+                        textAlign: "right",
+                        fontWeight: 600,
+                      }}
+                    >
                       {formatMoney(previousActsTotal + act.total_amount)}
                     </td>
-                    <td style={{ padding: 10, textAlign: "right", fontWeight: 600 }}>
+                    <td
+                      style={{
+                        padding: 10,
+                        textAlign: "right",
+                        fontWeight: 600,
+                      }}
+                    >
                       {formatMoney(act.total_amount)}
                     </td>
                   </tr>
                   {act.vat_rate > 0 && (
                     <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
-                      <td style={{ padding: 10 }}>Сумма НДС ({act.vat_rate}%)</td>
+                      <td style={{ padding: 10 }}>
+                        Сумма НДС ({act.vat_rate}%)
+                      </td>
                       <td style={{ padding: 10, textAlign: "right" }}>—</td>
                       <td style={{ padding: 10, textAlign: "right" }}>
                         {formatMoney(act.vat_amount)}
@@ -290,7 +366,13 @@ export function ActDetailsModal({
                     <td style={{ padding: 10, textAlign: "right" }}>
                       {formatMoney(cumulativeTotal)}
                     </td>
-                    <td style={{ padding: 10, textAlign: "right", color: "#16a34a" }}>
+                    <td
+                      style={{
+                        padding: 10,
+                        textAlign: "right",
+                        color: "#16a34a",
+                      }}
+                    >
                       {formatMoney(act.total_with_vat)}
                     </td>
                   </tr>
@@ -309,7 +391,7 @@ export function ActDetailsModal({
             justifyContent: "space-between",
             alignItems: "center",
             flexWrap: "wrap",
-            gap: 12
+            gap: 12,
           }}
         >
           <button
@@ -323,10 +405,12 @@ export function ActDetailsModal({
               backgroundColor: isDraft ? "#16a34a" : "#fef3c7",
               border: isDraft ? "none" : "1px solid #fde68a",
               borderRadius: 6,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
-            {isDraft ? "✅ Подписать и зафиксировать акт" : "↩ Вернуть в черновик для правки"}
+            {isDraft
+              ? "✅ Подписать и зафиксировать акт"
+              : "↩ Вернуть в черновик для правки"}
           </button>
 
           <div style={{ textAlign: "right", fontSize: 14 }}>
@@ -335,7 +419,8 @@ export function ActDetailsModal({
             </span>
             {act.vat_rate > 0 && (
               <span style={{ marginLeft: 14 }}>
-                НДС ({act.vat_rate}%): <strong>{formatMoney(act.vat_amount)}</strong>
+                НДС ({act.vat_rate}%):{" "}
+                <strong>{formatMoney(act.vat_amount)}</strong>
               </span>
             )}
             <strong style={{ marginLeft: 14, fontSize: 16, color: "#16a34a" }}>
@@ -345,6 +430,5 @@ export function ActDetailsModal({
         </div>
       </div>
     </div>
-  )
+  );
 }
-

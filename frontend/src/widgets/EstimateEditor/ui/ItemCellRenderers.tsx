@@ -1,14 +1,14 @@
-import type { Contractor, EnrichedItem, Item } from "../../../types/estimate"
-import { hasOwnOrChildProgress } from "../model/itemLockUtils"
+import type { Contractor, EnrichedItem, Item } from "../../../types/estimate";
+import { hasOwnOrChildProgress } from "../model/itemLockUtils";
 
 interface DescriptionCellProps {
-  item: EnrichedItem
-  isExpanded: boolean
-  isProjectLocked: boolean
-  rowLocked: boolean
-  onToggleExpand: (workId: string) => void
-  onOpenCatalogForItem: (item: Item) => void
-  onSaveToCatalog: (itemId: string) => void
+  item: EnrichedItem;
+  isExpanded: boolean;
+  isProjectLocked: boolean;
+  rowLocked: boolean;
+  onToggleExpand: (workId: string) => void;
+  onOpenCatalogForItem: (item: Item) => void;
+  onSaveToCatalog: (itemId: string) => void;
 }
 
 export function DescriptionCell({
@@ -18,11 +18,11 @@ export function DescriptionCell({
   rowLocked,
   onToggleExpand,
   onOpenCatalogForItem,
-  onSaveToCatalog
+  onSaveToCatalog,
 }: DescriptionCellProps) {
-  const isWork = !item.parent_id
-  const hasChildren = !!item._hasChildren
-  const lockedByProgress = !isProjectLocked && hasOwnOrChildProgress(item)
+  const isWork = !item.parent_id;
+  const hasChildren = !!item._hasChildren;
+  const lockedByProgress = !isProjectLocked && hasOwnOrChildProgress(item);
 
   return (
     <div
@@ -34,15 +34,23 @@ export function DescriptionCell({
         width: "100%",
         boxSizing: "border-box",
         paddingLeft: isWork ? 0 : 20,
-        paddingRight: 2
+        paddingRight: 2,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flex: 1 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          minWidth: 0,
+          flex: 1,
+        }}
+      >
         {isWork ? (
           <button
             onClick={(e) => {
-              e.stopPropagation()
-              if (hasChildren) onToggleExpand(item.id)
+              e.stopPropagation();
+              if (hasChildren) onToggleExpand(item.id);
             }}
             title={
               hasChildren
@@ -62,11 +70,13 @@ export function DescriptionCell({
               fontSize: 14,
               fontWeight: 700,
               borderRadius: 4,
-              border: hasChildren ? "1px solid #94a3b8" : "1px solid transparent",
+              border: hasChildren
+                ? "1px solid #94a3b8"
+                : "1px solid transparent",
               backgroundColor: hasChildren ? "#f8fafc" : "transparent",
               color: hasChildren ? "#0f172a" : "#cbd5e1",
               cursor: hasChildren ? "pointer" : "default",
-              flexShrink: 0
+              flexShrink: 0,
             }}
           >
             {hasChildren ? (isExpanded ? "−" : "+") : "•"}
@@ -76,7 +86,13 @@ export function DescriptionCell({
         )}
 
         {isWork ? (
-          <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <strong
+            style={{
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
             {item.description}
           </strong>
         ) : (
@@ -85,7 +101,7 @@ export function DescriptionCell({
               color: "#334155",
               overflow: "hidden",
               textOverflow: "ellipsis",
-              whiteSpace: "nowrap"
+              whiteSpace: "nowrap",
             }}
           >
             {item.description}
@@ -103,7 +119,7 @@ export function DescriptionCell({
               backgroundColor: "#fef3c7",
               color: "#92400e",
               border: "1px solid #fde68a",
-              flexShrink: 0
+              flexShrink: 0,
             }}
           >
             🔒 В прогрессе
@@ -111,12 +127,14 @@ export function DescriptionCell({
         )}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+      <div
+        style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}
+      >
         {!rowLocked && (
           <button
             onClick={(e) => {
-              e.stopPropagation()
-              onOpenCatalogForItem(item)
+              e.stopPropagation();
+              onOpenCatalogForItem(item);
             }}
             title="Вставить расценку из справочника"
             style={{
@@ -126,7 +144,7 @@ export function DescriptionCell({
               backgroundColor: "#e0f2fe",
               border: "1px solid #bae6fd",
               borderRadius: 4,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             📚
@@ -135,8 +153,8 @@ export function DescriptionCell({
 
         <button
           onClick={(e) => {
-            e.stopPropagation()
-            onSaveToCatalog(item.id)
+            e.stopPropagation();
+            onSaveToCatalog(item.id);
           }}
           title="Сохранить позицию в справочник расценок"
           style={{
@@ -146,24 +164,24 @@ export function DescriptionCell({
             backgroundColor: "#fef3c7",
             border: "1px solid #fde68a",
             borderRadius: 4,
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
           ★
         </button>
       </div>
     </div>
-  )
+  );
 }
 
 interface ContractorCellProps {
-  item: EnrichedItem
-  contractors: Contractor[]
-  rowLocked: boolean
-  onNotifyLocked: () => void
-  onQuickCreateContractor: (targetItem: Item) => void
-  onEditContractor: (contractor: Contractor) => void
-  onSelectContractor: (newContractorId: string | null) => void
+  item: EnrichedItem;
+  contractors: Contractor[];
+  rowLocked: boolean;
+  onNotifyLocked: () => void;
+  onQuickCreateContractor: (targetItem: Item) => void;
+  onEditContractor: (contractor: Contractor) => void;
+  onSelectContractor: (newContractorId: string | null) => void;
 }
 
 export function ContractorCell({
@@ -173,43 +191,49 @@ export function ContractorCell({
   onNotifyLocked,
   onQuickCreateContractor,
   onEditContractor,
-  onSelectContractor
+  onSelectContractor,
 }: ContractorCellProps) {
-  const isWorkWithChildren = !item.parent_id && Boolean(item._hasChildren)
-  const allSectionItems: Item[] = item._sectionItems || []
+  const isWorkWithChildren = !item.parent_id && Boolean(item._hasChildren);
+  const allSectionItems: Item[] = item._sectionItems || [];
 
-  let uniqueChildContractorIds: string[] = []
+  let uniqueChildContractorIds: string[] = [];
   if (isWorkWithChildren) {
     const ids = allSectionItems
       .filter((ch) => ch.parent_id === item.id && ch.contractor_id)
-      .map((ch) => ch.contractor_id as string)
-    uniqueChildContractorIds = Array.from(new Set(ids))
+      .map((ch) => ch.contractor_id as string);
+    uniqueChildContractorIds = Array.from(new Set(ids));
   }
 
-  const hasMultipleContractors = uniqueChildContractorIds.length > 1
+  const hasMultipleContractors = uniqueChildContractorIds.length > 1;
   const effectiveContractorId = isWorkWithChildren
     ? uniqueChildContractorIds.length === 1
       ? uniqueChildContractorIds[0]
       : ""
-    : item.contractor_id || ""
+    : item.contractor_id || "";
 
-  const selectedContractor = contractors.find((c) => c.id === effectiveContractorId)
+  const selectedContractor = contractors.find(
+    (c) => c.id === effectiveContractorId,
+  );
   const multipleNames = hasMultipleContractors
     ? uniqueChildContractorIds
         .map((id) => contractors.find((c) => c.id === id)?.name)
         .filter(Boolean)
         .join(", ")
-    : ""
+    : "";
 
   if (rowLocked) {
     const label = hasMultipleContractors
       ? `${multipleNames} (${uniqueChildContractorIds.length})`
-      : selectedContractor?.name || ""
+      : selectedContractor?.name || "";
 
     return (
       <div
         onClick={onNotifyLocked}
-        title={hasMultipleContractors ? `Подрядчики: ${multipleNames}` : selectedContractor?.name}
+        title={
+          hasMultipleContractors
+            ? `Подрядчики: ${multipleNames}`
+            : selectedContractor?.name
+        }
         style={{
           width: "100%",
           overflow: "hidden",
@@ -217,29 +241,33 @@ export function ContractorCell({
           whiteSpace: "nowrap",
           color: "#166534",
           fontWeight: 600,
-          fontSize: 13
+          fontSize: 13,
         }}
       >
         {label}
       </div>
-    )
+    );
   }
 
   return (
     <div
-      title={hasMultipleContractors ? `Подрядчики: ${multipleNames}` : selectedContractor?.name}
+      title={
+        hasMultipleContractors
+          ? `Подрядчики: ${multipleNames}`
+          : selectedContractor?.name
+      }
       style={{ display: "flex", alignItems: "center", gap: 4, width: "100%" }}
     >
       <select
         value={hasMultipleContractors ? "__MULTI__" : effectiveContractorId}
         onChange={(e) => {
-          const val = e.target.value
-          if (val === "__MULTI__") return
+          const val = e.target.value;
+          if (val === "__MULTI__") return;
           if (val === "__NEW__") {
-            onQuickCreateContractor(item)
-            return
+            onQuickCreateContractor(item);
+            return;
           }
-          onSelectContractor(val || null)
+          onSelectContractor(val || null);
         }}
         style={{
           flex: 1,
@@ -248,10 +276,15 @@ export function ContractorCell({
           border: "1px solid #cbd5e1",
           borderRadius: 4,
           backgroundColor:
-            hasMultipleContractors || effectiveContractorId ? "#f0fdf4" : "#fff",
+            hasMultipleContractors || effectiveContractorId
+              ? "#f0fdf4"
+              : "#fff",
           color:
-            hasMultipleContractors || effectiveContractorId ? "#166534" : "#475569",
-          fontWeight: hasMultipleContractors || effectiveContractorId ? 600 : 400
+            hasMultipleContractors || effectiveContractorId
+              ? "#166534"
+              : "#475569",
+          fontWeight:
+            hasMultipleContractors || effectiveContractorId ? 600 : 400,
         }}
       >
         {hasMultipleContractors && (
@@ -271,8 +304,8 @@ export function ContractorCell({
       {selectedContractor && !hasMultipleContractors && (
         <button
           onClick={(e) => {
-            e.stopPropagation()
-            onEditContractor(selectedContractor)
+            e.stopPropagation();
+            onEditContractor(selectedContractor);
           }}
           title={`Редактировать реквизиты: ${selectedContractor.name}`}
           style={{
@@ -284,23 +317,23 @@ export function ContractorCell({
             border: "1px solid #bae6fd",
             borderRadius: 4,
             cursor: "pointer",
-            flexShrink: 0
+            flexShrink: 0,
           }}
         >
           ✎
         </button>
       )}
     </div>
-  )
+  );
 }
 
 interface ItemActionsCellProps {
-  item: EnrichedItem
-  rowLocked: boolean
-  onNotifyLocked: () => void
-  onAddSubItem: (workItem: Item) => void
-  onDuplicateItem: (itemId: string) => void
-  onDeleteItem: (itemId: string) => void
+  item: EnrichedItem;
+  rowLocked: boolean;
+  onNotifyLocked: () => void;
+  onAddSubItem: (workItem: Item) => void;
+  onDuplicateItem: (itemId: string) => void;
+  onDeleteItem: (itemId: string) => void;
 }
 
 export function ItemActionsCell({
@@ -309,16 +342,16 @@ export function ItemActionsCell({
   onNotifyLocked,
   onAddSubItem,
   onDuplicateItem,
-  onDeleteItem
+  onDeleteItem,
 }: ItemActionsCellProps) {
-  const isWork = !item.parent_id
+  const isWork = !item.parent_id;
 
   if (rowLocked) {
     return (
       <button
         onClick={(e) => {
-          e.stopPropagation()
-          onNotifyLocked()
+          e.stopPropagation();
+          onNotifyLocked();
         }}
         title="Нажмите, чтобы узнать причину блокировки"
         style={{
@@ -328,12 +361,12 @@ export function ItemActionsCell({
           backgroundColor: "#fef3c7",
           border: "1px solid #fde68a",
           borderRadius: 4,
-          cursor: "pointer"
+          cursor: "pointer",
         }}
       >
         🔒
       </button>
-    )
+    );
   }
 
   return (
@@ -341,8 +374,8 @@ export function ItemActionsCell({
       {isWork && (
         <button
           onClick={(e) => {
-            e.stopPropagation()
-            onAddSubItem(item)
+            e.stopPropagation();
+            onAddSubItem(item);
           }}
           title="Добавить материал, людей или механизм в эту работу"
           style={{
@@ -352,8 +385,8 @@ export function ItemActionsCell({
             color: "#0369a1",
             backgroundColor: "#e0f2fe",
             border: "1px solid #bae6fd",
-                        borderRadius: 4,
-            cursor: "pointer"
+            borderRadius: 4,
+            cursor: "pointer",
           }}
         >
           + Ресурс
@@ -362,10 +395,14 @@ export function ItemActionsCell({
 
       <button
         onClick={(e) => {
-          e.stopPropagation()
-          onDuplicateItem(item.id)
+          e.stopPropagation();
+          onDuplicateItem(item.id);
         }}
-        title={isWork ? "Дублировать работу вместе с ресурсами" : "Дублировать строку"}
+        title={
+          isWork
+            ? "Дублировать работу вместе с ресурсами"
+            : "Дублировать строку"
+        }
         style={{
           padding: "2px 6px",
           fontSize: 12,
@@ -373,7 +410,7 @@ export function ItemActionsCell({
           backgroundColor: "#f1f5f9",
           border: "1px solid #cbd5e1",
           borderRadius: 4,
-          cursor: "pointer"
+          cursor: "pointer",
         }}
       >
         ⧉
@@ -381,8 +418,8 @@ export function ItemActionsCell({
 
       <button
         onClick={(e) => {
-          e.stopPropagation()
-          onDeleteItem(item.id)
+          e.stopPropagation();
+          onDeleteItem(item.id);
         }}
         title={isWork ? "Удалить работу и её ресурсы" : "Удалить строку"}
         style={{
@@ -392,12 +429,11 @@ export function ItemActionsCell({
           backgroundColor: "#fee2e2",
           border: "1px solid #fecaca",
           borderRadius: 4,
-          cursor: "pointer"
+          cursor: "pointer",
         }}
       >
         ✕
       </button>
     </div>
-  )
+  );
 }
-

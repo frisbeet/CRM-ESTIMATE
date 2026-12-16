@@ -1,24 +1,24 @@
-import { useState } from "react"
-import { formatMoney } from "../../../utils/estimateCalculations"
+import { useState } from "react";
+import { formatMoney } from "../../../utils/estimateCalculations";
 
 interface EstimateSummaryHeaderProps {
-  projectName: string
-  sectionsCount: number
-  isInWork: boolean
-  hasExpandableWorks: boolean
-  areAllExpanded: boolean
-  onToggleAllWorks: () => void
-  grandCost: number
-  grandMargin: number
-  vatRate: number
-  vatAmount: number
-  grandTotalWithVat: number
-  onApplyGlobalMarkup: (markup: string) => void
-  onVatChange: (rate: number) => void
-  searchQuery: string
-  onSearchChange: (q: string) => void
-  typeFilter: string
-  onTypeFilterChange: (t: string) => void
+  projectName: string;
+  sectionsCount: number;
+  isInWork: boolean;
+  hasExpandableWorks: boolean;
+  areAllExpanded: boolean;
+  onToggleAllWorks: () => void;
+  grandCost: number;
+  grandMargin: number;
+  vatRate: number;
+  vatAmount: number;
+  grandTotalWithVat: number;
+  onApplyGlobalMarkup: (markup: string) => void;
+  onVatChange: (rate: number) => void;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  typeFilter: string;
+  onTypeFilterChange: (t: string) => void;
 }
 
 export function EstimateSummaryHeader({
@@ -38,9 +38,9 @@ export function EstimateSummaryHeader({
   searchQuery,
   onSearchChange,
   typeFilter,
-  onTypeFilterChange
+  onTypeFilterChange,
 }: EstimateSummaryHeaderProps) {
-  const [globalMarkup, setGlobalMarkup] = useState("40")
+  const [globalMarkup, setGlobalMarkup] = useState("40");
 
   return (
     <>
@@ -52,14 +52,15 @@ export function EstimateSummaryHeader({
           marginBottom: 20,
           padding: 16,
           backgroundColor: "#f1f5f9",
-          borderRadius: 8
+          borderRadius: 8,
         }}
       >
         <div>
           <h1 style={{ margin: "0 0 6px 0", fontSize: 22 }}>{projectName}</h1>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ color: "#475569", fontSize: 14 }}>
-              Разделов: {sectionsCount} • Двойной клик по ячейкам с ✎ для редактирования
+              Разделов: {sectionsCount} • Двойной клик по ячейкам с ✎ для
+              редактирования
             </span>
 
             {hasExpandableWorks && (
@@ -73,7 +74,7 @@ export function EstimateSummaryHeader({
                   backgroundColor: "#e0f2fe",
                   border: "1px solid #bae6fd",
                   borderRadius: 5,
-                  cursor: "pointer"
+                  cursor: "pointer",
                 }}
               >
                 {areAllExpanded
@@ -101,10 +102,12 @@ export function EstimateSummaryHeader({
                 backgroundColor: "#fff",
                 padding: "6px 10px",
                 borderRadius: 6,
-                border: "1px solid #cbd5e1"
+                border: "1px solid #cbd5e1",
               }}
             >
-              <span style={{ fontSize: 13, color: "#475569" }}>Наценка на всё:</span>
+              <span style={{ fontSize: 13, color: "#475569" }}>
+                Наценка на всё:
+              </span>
               <input
                 type="number"
                 value={globalMarkup}
@@ -114,7 +117,7 @@ export function EstimateSummaryHeader({
                   padding: "4px 6px",
                   border: "1px solid #cbd5e1",
                   borderRadius: 4,
-                  fontSize: 14
+                  fontSize: 14,
                 }}
               />
               <span style={{ fontSize: 13, color: "#475569" }}>%</span>
@@ -128,7 +131,7 @@ export function EstimateSummaryHeader({
                   backgroundColor: "#2563eb",
                   border: "none",
                   borderRadius: 4,
-                  cursor: "pointer"
+                  cursor: "pointer",
                 }}
               >
                 Применить
@@ -144,7 +147,7 @@ export function EstimateSummaryHeader({
               backgroundColor: "#fff",
               padding: "6px 10px",
               borderRadius: 6,
-              border: "1px solid #cbd5e1"
+              border: "1px solid #cbd5e1",
             }}
           >
             <span style={{ fontSize: 13, color: "#475569" }}>Налог:</span>
@@ -157,7 +160,7 @@ export function EstimateSummaryHeader({
                 borderRadius: 4,
                 fontSize: 13,
                 backgroundColor: "#f8fafc",
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               <option value={0}>Без НДС</option>
@@ -171,7 +174,9 @@ export function EstimateSummaryHeader({
 
           <div>
             <div style={{ fontSize: 13, color: "#64748b" }}>
-              {vatRate > 0 ? `Итого (с налогом ${vatRate}%):` : "Итого заказчику:"}
+              {vatRate > 0
+                ? `Итого (с налогом ${vatRate}%):`
+                : "Итого заказчику:"}
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: "#0f172a" }}>
               {formatMoney(grandTotalWithVat)}
@@ -184,12 +189,14 @@ export function EstimateSummaryHeader({
           </div>
 
           <div>
-            <div style={{ fontSize: 13, color: "#64748b" }}>Прибыль (маржа):</div>
+            <div style={{ fontSize: 13, color: "#64748b" }}>
+              Прибыль (маржа):
+            </div>
             <div
               style={{
                 fontSize: 20,
                 fontWeight: 700,
-                color: grandMargin >= 0 ? "#16a34a" : "#dc2626"
+                color: grandMargin >= 0 ? "#16a34a" : "#dc2626",
               }}
             >
               {formatMoney(grandMargin)}
@@ -207,7 +214,7 @@ export function EstimateSummaryHeader({
           padding: "10px 14px",
           backgroundColor: "#fff",
           border: "1px solid #e2e8f0",
-          borderRadius: 8
+          borderRadius: 8,
         }}
       >
         <input
@@ -221,7 +228,7 @@ export function EstimateSummaryHeader({
             fontSize: 14,
             border: "1px solid #cbd5e1",
             borderRadius: 6,
-            outline: "none"
+            outline: "none",
           }}
         />
         <select
@@ -233,7 +240,7 @@ export function EstimateSummaryHeader({
             border: "1px solid #cbd5e1",
             borderRadius: 6,
             backgroundColor: "#f8fafc",
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
           <option value="ALL">Все типы</option>
@@ -246,8 +253,8 @@ export function EstimateSummaryHeader({
         {(searchQuery.trim() !== "" || typeFilter !== "ALL") && (
           <button
             onClick={() => {
-              onSearchChange("")
-              onTypeFilterChange("ALL")
+              onSearchChange("");
+              onTypeFilterChange("ALL");
             }}
             style={{
               padding: "7px 12px",
@@ -257,7 +264,7 @@ export function EstimateSummaryHeader({
               backgroundColor: "#f1f5f9",
               border: "1px solid #cbd5e1",
               borderRadius: 6,
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             ✕ Сбросить
@@ -265,5 +272,5 @@ export function EstimateSummaryHeader({
         )}
       </div>
     </>
-  )
+  );
 }

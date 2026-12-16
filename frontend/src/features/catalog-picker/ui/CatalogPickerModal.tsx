@@ -1,73 +1,72 @@
-import { useEffect, useState } from "react"
-import { estimateApi } from "../../../api/estimateApi"
-import type { CatalogItem } from "../../../types/estimate"
-import { formatMoney } from "../../../utils/estimateCalculations"
-
+import { useEffect, useState } from "react";
+import { estimateApi } from "../../../api/estimateApi";
+import type { CatalogItem } from "../../../types/estimate";
+import { formatMoney } from "../../../utils/estimateCalculations";
 
 interface CatalogPickerModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onSelect: (catalogItem: CatalogItem) => Promise<void>
+  isOpen: boolean;
+  onClose: () => void;
+  onSelect: (catalogItem: CatalogItem) => Promise<void>;
 }
 
 export function CatalogPickerModal({
   isOpen,
   onClose,
-  onSelect
+  onSelect,
 }: CatalogPickerModalProps) {
-  const [search, setSearch] = useState("")
-  const [items, setItems] = useState<CatalogItem[]>([])
-  const [loading, setLoading] = useState(false)
-  const [insertingId, setInsertingId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState("");
+  const [items, setItems] = useState<CatalogItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [insertingId, setInsertingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
-    let active = true
+    let active = true;
     const timer = setTimeout(async () => {
-      setLoading(true)
-      setError(null)
+      setLoading(true);
+      setError(null);
       try {
-        const data = await estimateApi.getCatalog(search)
-        if (active) setItems(data || [])
+        const data = await estimateApi.getCatalog(search);
+        if (active) setItems(data || []);
       } catch (err: any) {
-        if (active) setError(err.message || "Ошибка загрузки справочника")
+        if (active) setError(err.message || "Ошибка загрузки справочника");
       } finally {
-        if (active) setLoading(false)
+        if (active) setLoading(false);
       }
-    }, 200)
+    }, 200);
 
     return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [isOpen, search])
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isOpen, search]);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   const handleInsert = async (item: CatalogItem) => {
-    setInsertingId(item.id)
+    setInsertingId(item.id);
     try {
-      await onSelect(item)
-      onClose()
+      await onSelect(item);
+      onClose();
     } catch (err: any) {
-      setError(err.message)
+      setError(err.message);
     } finally {
-      setInsertingId(null)
+      setInsertingId(null);
     }
-  }
+  };
 
   const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
-    if (!window.confirm("Удалить эту расценку из справочника?")) return
+    e.stopPropagation();
+    if (!window.confirm("Удалить эту расценку из справочника?")) return;
     try {
-      await estimateApi.deleteCatalogItem(id)
-      setItems((prev) => prev.filter((i) => i.id !== id))
+      await estimateApi.deleteCatalogItem(id);
+      setItems((prev) => prev.filter((i) => i.id !== id));
     } catch (err: any) {
-      setError(err.message)
+      setError(err.message);
     }
-  }
+  };
 
   return (
     <div
@@ -80,7 +79,7 @@ export function CatalogPickerModal({
         alignItems: "center",
         justifyContent: "center",
         zIndex: 1000,
-        padding: 20
+        padding: 20,
       }}
     >
       <div
@@ -95,7 +94,7 @@ export function CatalogPickerModal({
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          position: "fixed"
+          position: "fixed",
         }}
       >
         <div
@@ -105,7 +104,7 @@ export function CatalogPickerModal({
             alignItems: "center",
             padding: "14px 18px",
             borderBottom: "1px solid #e2e8f0",
-            backgroundColor: "#f8fafc"
+            backgroundColor: "#f8fafc",
           }}
         >
           <div>
@@ -126,14 +125,16 @@ export function CatalogPickerModal({
               border: "1px solid #cbd5e1",
               backgroundColor: "#fff",
               cursor: "pointer",
-              fontWeight: 700
+              fontWeight: 700,
             }}
           >
             ✕
           </button>
         </div>
 
-        <div style={{ padding: "12px 18px", borderBottom: "1px solid #f1f5f9" }}>
+        <div
+          style={{ padding: "12px 18px", borderBottom: "1px solid #f1f5f9" }}
+        >
           <input
             autoFocus
             type="text"
@@ -147,13 +148,20 @@ export function CatalogPickerModal({
               fontSize: 14,
               border: "1px solid #cbd5e1",
               borderRadius: 6,
-              outline: "none"
+              outline: "none",
             }}
           />
         </div>
 
         {error && (
-          <div style={{ padding: "8px 18px", backgroundColor: "#fee2e2", color: "#b91c1c", fontSize: 13 }}>
+          <div
+            style={{
+              padding: "8px 18px",
+              backgroundColor: "#fee2e2",
+              color: "#b91c1c",
+              fontSize: 13,
+            }}
+          >
             {error}
           </div>
         )}
@@ -164,16 +172,24 @@ export function CatalogPickerModal({
               Загрузка расценок...
             </div>
           ) : items.length === 0 ? (
-            <div style={{ textAlign: "center", padding: 36, color: "#64748b", fontSize: 14 }}>
+            <div
+              style={{
+                textAlign: "center",
+                padding: 36,
+                color: "#64748b",
+                fontSize: 14,
+              }}
+            >
               Справочник пуст или ничего не найдено.
               <br />
-              Нажмите кнопку <strong>★</strong> рядом с названием работы или ресурса, чтобы сохранить её сюда.
+              Нажмите кнопку <strong>★</strong> рядом с названием работы или
+              ресурса, чтобы сохранить её сюда.
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {items.map((item) => {
-                const isWork = item.type === "Работа"
-                const childCount = item.children?.length || 0
+                const isWork = item.type === "Работа";
+                const childCount = item.children?.length || 0;
 
                 return (
                   <div
@@ -186,11 +202,18 @@ export function CatalogPickerModal({
                       padding: "10px 14px",
                       border: "1px solid #e2e8f0",
                       borderRadius: 8,
-                      backgroundColor: isWork ? "#f8fafc" : "#fff"
+                      backgroundColor: isWork ? "#f8fafc" : "#fff",
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          marginBottom: 4,
+                        }}
+                      >
                         <span
                           style={{
                             padding: "2px 7px",
@@ -198,7 +221,7 @@ export function CatalogPickerModal({
                             fontWeight: 600,
                             borderRadius: 4,
                             backgroundColor: isWork ? "#dbeafe" : "#f1f5f9",
-                            color: isWork ? "#1e40af" : "#475569"
+                            color: isWork ? "#1e40af" : "#475569",
                           }}
                         >
                           {item.type}
@@ -213,19 +236,40 @@ export function CatalogPickerModal({
                         )}
                       </div>
 
-                      <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>
+                      <div
+                        style={{
+                          fontSize: 14,
+                          fontWeight: 600,
+                          color: "#0f172a",
+                        }}
+                      >
                         {item.description}
                       </div>
 
                       {childCount === 0 && (
-                        <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>
-                          Себестоимость: <strong>{formatMoney(item.cost_unit_price)}</strong> •{" "}
-                          Цена заказчика: <strong>{formatMoney(item.unit_price)}</strong>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: "#475569",
+                            marginTop: 4,
+                          }}
+                        >
+                          Себестоимость:{" "}
+                          <strong>{formatMoney(item.cost_unit_price)}</strong> •{" "}
+                          Цена заказчика:{" "}
+                          <strong>{formatMoney(item.unit_price)}</strong>
                         </div>
                       )}
                     </div>
 
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        flexShrink: 0,
+                      }}
+                    >
                       <button
                         disabled={insertingId === item.id}
                         onClick={() => handleInsert(item)}
@@ -237,7 +281,7 @@ export function CatalogPickerModal({
                           backgroundColor: "#2563eb",
                           border: "none",
                           borderRadius: 6,
-                          cursor: "pointer"
+                          cursor: "pointer",
                         }}
                       >
                         {insertingId === item.id ? "Вставка..." : "+ В смету"}
@@ -253,19 +297,19 @@ export function CatalogPickerModal({
                           backgroundColor: "#fee2e2",
                           border: "1px solid #fecaca",
                           borderRadius: 6,
-                          cursor: "pointer"
+                          cursor: "pointer",
                         }}
                       >
                         ✕
                       </button>
                     </div>
                   </div>
-                )
+                );
               })}
             </div>
           )}
         </div>
       </div>
     </div>
-  )
+  );
 }
