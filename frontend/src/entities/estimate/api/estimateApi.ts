@@ -236,6 +236,34 @@ export const estimateSectionsAndItemsApi = {
       ),
     ),
 
+  updateProjectCoeffs: (
+    projectId: string,
+    workCoeff: number,
+    materialCoeff: number,
+  ) =>
+    fetch(`${API_URL}/projects/${projectId}/coeffs`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        work_coeff: workCoeff,
+        material_coeff: materialCoeff,
+      }),
+    }).then((r) =>
+      handleResponse<Project>(r, "Не удалось применить коэффициенты"),
+    ),
+
+  updateItemDefectovka: (
+    itemId: string,
+    payload: { coeff: number; note: string; is_percent_of_works: boolean },
+  ) =>
+    fetch(`${API_URL}/items/${itemId}/defectovka`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).then((r) =>
+      handleResponse<void>(r, "Не удалось обновить строку дефектовки"),
+    ),
+
   deleteItemDependency: (depId: string) =>
     fetch(`${API_URL}/dependencies/${depId}`, { method: "DELETE" }).then((r) =>
       handleResponse<void>(r, "Не удалось удалить связь"),

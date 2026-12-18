@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { estimateApi } from "../../../api/estimateApi";
+import { crmApi } from "../api/crmApi";
 import type { Contractor, Project, ProjectTask } from "../../../types/estimate";
 
 interface ProjectTasksBoardProps {
@@ -114,6 +115,36 @@ export function ProjectTasksBoard({
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
     } catch (err: any) {
       alert(err?.message || "Не удалось удалить задачу");
+    }
+  };
+
+  const handleReturnTaskForClarification = async (t: ProjectTask) => {
+    const reply = window.prompt(
+      "Введите ответ или комментарий для возврата задачи на уточнение:",
+      "",
+    );
+    if (reply === null) return;
+    const nextRole =
+      t.assignee_role === "Дизайнер" || t.assignee_role === "Проектировщик"
+        ? "Прораб"
+        : "Дизайнер";
+    const nextName =
+      nextRole === "Прораб"
+        ? project.foreman_name || project.estimator_name || ""
+        : project.designer_name || "";
+    try {
+      await crmApi.updateProjectTask(t.id, {
+        ...t,
+        status: "in_progress",
+        assignee_role: nextRole,
+        assignee_name: nextName,
+        description: reply.trim()
+          ? `${t.description ? t.description + "\n" : ""}[Ответ / Уточнение]: ${reply.trim()}`
+          : t.description,
+      });
+      loadTasks();
+    } catch (err: any) {
+      alert(err?.message || "Не удалось вернуть задачу на уточнение");
     }
   };
 
@@ -383,6 +414,23 @@ export function ProjectTasksBoard({
                                 : ""}
                             {t.title}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => handleReturnTaskForClarification(t)}
+                            title="Ответить и вернуть задачу обратно исполнителю"
+                            style={{
+                              padding: "3px 7px",
+                              fontSize: 11,
+                              borderRadius: 4,
+                              border: "1px solid #fdba74",
+                              backgroundColor: "#fff7ed",
+                              color: "#c2410c",
+                              cursor: "pointer",
+                            }}
+                          >
+                            ↩ На уточнение
+                          </button>
+
                           <button
                             onClick={() => handleDeleteTask(t.id)}
                             style={{

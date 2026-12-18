@@ -113,41 +113,6 @@ export function EstimateTopBar({
         >
           📅 График работ
         </button>
-
-        <button
-          onClick={onOpenSupply}
-          title="Планирование закупок, приход материалов и контроль перерасхода"
-          style={{
-            padding: "8px 14px",
-            fontSize: 14,
-            fontWeight: 600,
-            color: "#065f46",
-            backgroundColor: "#d1fae5",
-            border: "1px solid #a7f3d0",
-            borderRadius: 6,
-            cursor: "pointer",
-          }}
-        >
-          🚚 Снабжение
-        </button>
-
-        <button
-          onClick={onOpenTasks}
-          title="Канбан-доска задач по объекту"
-          style={{
-            padding: "8px 14px",
-            fontSize: 14,
-            fontWeight: 600,
-            color: "#5b21b6",
-            backgroundColor: "#ede9fe",
-            border: "1px solid #ddd6fe",
-            borderRadius: 6,
-            cursor: "pointer",
-          }}
-        >
-          ✅ Задачи
-        </button>
-
         <button
           disabled={!isInWork}
           onClick={onOpenProgress}

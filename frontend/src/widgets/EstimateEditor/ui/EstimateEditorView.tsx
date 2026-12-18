@@ -16,6 +16,9 @@ import { ProjectActsView } from "../../../features/acts-ks/ui/ProjectActsView";
 import { ProjectSupplyView } from "../../../features/supply-management/ui/ProjectSupplyView";
 import { ProjectTasksBoard } from "../../../features/crm-funnel/ui/ProjectTasksBoard";
 import { ProjectFilesBlock } from "../../../features/crm-funnel/ui/ProjectFilesBlock";
+import { DefectovkaView } from "./DefectovkaView";
+import { EstimateCrmRibbon } from "./EstimateCrmRibbon";
+import { ItemActionModal } from "./ItemActionModal";
 
 interface EstimateEditorViewProps {
   project: Project;
@@ -33,6 +36,9 @@ export function EstimateEditorView({
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [isFilesModalOpen, setIsFilesModalOpen] = useState(false);
+  const [editorMode, setEditorMode] = useState<"cards" | "defectovka">(
+    "defectovka",
+  );
 
   const sections = project.sections || [];
   const projectStatus = project.status || "draft";
@@ -53,6 +59,11 @@ export function EstimateEditorView({
     }
     return "estimate";
   });
+
+  const [itemActionState, setItemActionState] = useState<{
+    item: Item;
+    tab: "task" | "supply";
+  } | null>(null);
 
   const handleTabChange = (
     nextTab: "estimate" | "schedule" | "progress" | "acts" | "supply" | "tasks",
@@ -201,6 +212,16 @@ export function EstimateEditorView({
         onOpenFiles={() => setIsFilesModalOpen(true)}
       />
 
+      <EstimateCrmRibbon
+        project={project}
+        onProjectReload={async () => {
+          const fresh = await estimateApi.getProjectById(project.id);
+          onProjectChange(fresh);
+        }}
+        onOpenTasks={() => setActiveTab("tasks")}
+        onOpenSupply={() => setActiveTab("supply")}
+      />
+
       {(project.manager_commission_amount || 0) +
         (project.referral_commission_amount || 0) >
         0 && (
@@ -344,99 +365,217 @@ export function EstimateEditorView({
           </span>
         </div>
       )}
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <button
+          type="button"
+          onClick={() => setEditorMode("defectovka")}
+          style={{
+            padding: "7px 14px",
+            fontSize: 13,
+            fontWeight: 700,
+            backgroundColor:
+              editorMode === "defectovka" ? "#1e40af" : "#f1f5f9",
+            color: editorMode === "defectovka" ? "#fff" : "#334155",
+            border: "1px solid #bfdbfe",
+            borderRadius: 6,
+            cursor: "pointer",
+          }}
+        >
+          📊 Дефектовка / Смета 2007 (Таблица + 5 ведомостей)
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditorMode("cards")}
+          style={{
+            padding: "7px 14px",
+            fontSize: 13,
+            fontWeight: 600,
+            backgroundColor: editorMode === "cards" ? "#1e40af" : "#f1f5f9",
+            color: editorMode === "cards" ? "#fff" : "#334155",
+            border: "1px solid #cbd5e1",
+            borderRadius: 6,
+            cursor: "pointer",
+          }}
+        >
+          📋 Карточки разделов (Детальный вид)
+        </button>
+      </div>
 
-      <EstimateSummaryHeader
-        projectName={project.name}
-        sectionsCount={sections.length}
-        isInWork={isInWork}
-        hasExpandableWorks={tree.allParentWorkIds.length > 0}
-        areAllExpanded={tree.areAllProjectWorksExpanded}
-        onToggleAllWorks={tree.handleToggleAllProjectWorks}
-        grandCost={grandCost}
-        grandMargin={grandMargin}
-        vatRate={vatRate}
-        vatAmount={vatAmount}
-        grandTotalWithVat={grandTotalWithVat}
-        onApplyGlobalMarkup={ops.handleApplyGlobalMarkup}
-        onVatChange={ops.handleVatChange}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
-      />
-
-      {sections.map((section, secIdx) => (
-        <SectionCard
-          key={section.id}
-          section={section}
-          sectionIndex={secIdx}
-          searchQuery={searchQuery}
-          typeFilter={typeFilter}
-          isCollapsed={!!tree.collapsedSectionIds[section.id]}
-          isDragged={ops.draggedSectionIdx === secIdx}
-          isProjectLocked={isInWork}
-          onLockedAttempt={handleLockedAttempt}
-          contractors={contractors}
-          expandedWorkIds={tree.expandedWorkIds}
-          onToggleCollapse={tree.toggleSectionCollapse}
-          onToggleExpand={tree.toggleWorkExpand}
-          onToggleAllWorks={tree.handleToggleSectionWorks}
-          onDragStart={ops.setDraggedSectionIdx}
-          onDrop={ops.handleSectionDrop}
-          onRenameSection={ops.handleRenameSection}
-          onDuplicateSection={ops.handleDuplicateSection}
-          onDeleteSection={ops.handleDeleteSection}
-          onAddItem={ops.handleAddItem}
-          onAddSubItem={ops.handleAddSubItem}
-          onDuplicateItem={ops.handleDuplicateItem}
-          onItemChange={ops.handleItemChange}
+      {editorMode === "defectovka" ? (
+        <DefectovkaView
+          project={project}
+          isInWork={isInWork}
+          onProjectChange={onProjectChange}
+          onAddSection={async (name) => {
+            try {
+              const res = await fetch(
+                `http://localhost:8080/projects/${project.id}/sections`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ name }),
+                },
+              );
+              if (!res.ok) throw new Error("Не удалось создать раздел");
+              const created = await res.json();
+              onProjectChange((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      sections: [
+                        ...(prev.sections || []),
+                        { ...created, items: created.items || [] },
+                      ],
+                    }
+                  : prev,
+              );
+            } catch (err: any) {
+              alert(err?.message || "Не удалось добавить раздел");
+            }
+          }}
+          onAddWork={async (sectionId) => {
+            try {
+              await ops.handleAddItem(sectionId);
+            } catch (err: any) {
+              alert(err?.message || "Не удалось добавить работу");
+            }
+          }}
+          onAddSubItem={async (workItem, itemType) => {
+            try {
+              await ops.handleAddSubItem(workItem);
+              const fresh = await estimateApi.getProjectById(project.id);
+              const sec = (fresh.sections || []).find(
+                (s) => s.id === workItem.section_id,
+              );
+              const children = (sec?.items || []).filter(
+                (i) => i.parent_id === workItem.id,
+              );
+              const lastChild = children[children.length - 1];
+              if (lastChild) {
+                const k = fresh.material_coeff || 1.07;
+                await ops.handleItemChange({
+                  ...lastChild,
+                  type: itemType,
+                  description:
+                    itemType === "Материалы"
+                      ? "Новый материал"
+                      : "Новый механизм",
+                  coeff: k,
+                });
+                await estimateApi.updateItemDefectovka(lastChild.id, {
+                  coeff: k,
+                  note: "",
+                  is_percent_of_works: false,
+                });
+                const updatedProject = await estimateApi.getProjectById(
+                  project.id,
+                );
+                onProjectChange(updatedProject);
+              }
+            } catch (err: any) {
+              alert(err?.message || "Не удалось добавить позицию");
+            }
+          }}
+          onUpdateItem={ops.handleItemChange}
           onDeleteItem={ops.handleDeleteItem}
-          onBatchMarkup={ops.handleBatchMarkup}
-          onBatchDelete={ops.handleBatchDelete}
-          onReorderItems={ops.handleReorderItems}
-          onSaveToCatalog={ops.handleSaveToCatalog}
-          onOpenCatalogForItem={(item) =>
-            ops.setCatalogContext({
-              sectionId: item.section_id,
-              parentWorkId: item.parent_id ? item.parent_id : item.id,
-            })
-          }
-          onOpenCatalogForSection={(sectionId) =>
-            ops.setCatalogContext({ sectionId, parentWorkId: null })
-          }
-          onQuickCreateContractor={(targetItem) =>
-            setContractorModalState({
-              isOpen: true,
-              targetItem,
-              editingContractor: null,
-            })
-          }
-          onEditContractor={(contractor) =>
-            setContractorModalState({
-              isOpen: true,
-              targetItem: null,
-              editingContractor: contractor,
-            })
-          }
-          onBatchAssignContractor={ops.handleBatchAssignContractor}
+          onOpenItemAction={(item, tab) => setItemActionState({ item, tab })}
         />
-      ))}
+      ) : (
+        <>
+          <EstimateSummaryHeader
+            projectName={project.name}
+            sectionsCount={sections.length}
+            isInWork={isInWork}
+            hasExpandableWorks={tree.allParentWorkIds.length > 0}
+            areAllExpanded={tree.areAllProjectWorksExpanded}
+            onToggleAllWorks={tree.handleToggleAllProjectWorks}
+            grandCost={grandCost}
+            grandMargin={grandMargin}
+            vatRate={vatRate}
+            vatAmount={vatAmount}
+            grandTotalWithVat={grandTotalWithVat}
+            onApplyGlobalMarkup={ops.handleApplyGlobalMarkup}
+            onVatChange={ops.handleVatChange}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            typeFilter={typeFilter}
+            onTypeFilterChange={setTypeFilter}
+          />
 
-      <button
-        onClick={ops.handleAddSection}
-        style={{
-          padding: "10px 18px",
-          fontSize: 14,
-          fontWeight: 600,
-          color: "#0f172a",
-          backgroundColor: "#e2e8f0",
-          border: "1px solid #cbd5e1",
-          borderRadius: 6,
-          cursor: "pointer",
-        }}
-      >
-        + Добавить новый раздел
-      </button>
+          {sections.map((section, secIdx) => (
+            <SectionCard
+              key={section.id}
+              section={section}
+              sectionIndex={secIdx}
+              searchQuery={searchQuery}
+              typeFilter={typeFilter}
+              isCollapsed={!!tree.collapsedSectionIds[section.id]}
+              isDragged={ops.draggedSectionIdx === secIdx}
+              isProjectLocked={isInWork}
+              onLockedAttempt={handleLockedAttempt}
+              contractors={contractors}
+              expandedWorkIds={tree.expandedWorkIds}
+              onToggleCollapse={tree.toggleSectionCollapse}
+              onToggleExpand={tree.toggleWorkExpand}
+              onToggleAllWorks={tree.handleToggleSectionWorks}
+              onDragStart={ops.setDraggedSectionIdx}
+              onDrop={ops.handleSectionDrop}
+              onRenameSection={ops.handleRenameSection}
+              onDuplicateSection={ops.handleDuplicateSection}
+              onDeleteSection={ops.handleDeleteSection}
+              onAddItem={ops.handleAddItem}
+              onAddSubItem={ops.handleAddSubItem}
+              onDuplicateItem={ops.handleDuplicateItem}
+              onItemChange={ops.handleItemChange}
+              onDeleteItem={ops.handleDeleteItem}
+              onBatchMarkup={ops.handleBatchMarkup}
+              onBatchDelete={ops.handleBatchDelete}
+              onReorderItems={ops.handleReorderItems}
+              onSaveToCatalog={ops.handleSaveToCatalog}
+              onOpenCatalogForItem={(item) =>
+                ops.setCatalogContext({
+                  sectionId: item.section_id,
+                  parentWorkId: item.parent_id ? item.parent_id : item.id,
+                })
+              }
+              onOpenCatalogForSection={(sectionId) =>
+                ops.setCatalogContext({ sectionId, parentWorkId: null })
+              }
+              onQuickCreateContractor={(targetItem) =>
+                setContractorModalState({
+                  isOpen: true,
+                  targetItem,
+                  editingContractor: null,
+                })
+              }
+              onEditContractor={(contractor) =>
+                setContractorModalState({
+                  isOpen: true,
+                  targetItem: null,
+                  editingContractor: contractor,
+                })
+              }
+              onBatchAssignContractor={ops.handleBatchAssignContractor}
+            />
+          ))}
+
+          <button
+            onClick={ops.handleAddSection}
+            style={{
+              padding: "10px 18px",
+              fontSize: 14,
+              fontWeight: 600,
+              color: "#0f172a",
+              backgroundColor: "#e2e8f0",
+              border: "1px solid #cbd5e1",
+              borderRadius: 6,
+              cursor: "pointer",
+            }}
+          >
+            + Добавить новый раздел
+          </button>
+        </>
+      )}
 
       <CatalogPickerModal
         isOpen={ops.catalogContext !== null}
@@ -449,6 +588,14 @@ export function EstimateEditorView({
         initialContractor={contractorModalState.editingContractor}
         onClose={() => setContractorModalState({ isOpen: false })}
         onSaved={handleContractorSaved}
+      />
+
+      <ItemActionModal
+        project={project}
+        item={itemActionState?.item || null}
+        initialTab={itemActionState?.tab || "task"}
+        onClose={() => setItemActionState(null)}
+        onSuccess={() => {}}
       />
 
       {isFilesModalOpen && (

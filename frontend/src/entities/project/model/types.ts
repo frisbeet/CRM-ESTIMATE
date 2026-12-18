@@ -48,4 +48,7 @@ export interface Project {
   warranty_months?: number;
   warranty_end_date?: string | null;
   stage_note?: string;
+
+  work_coeff?: number;
+  material_coeff?: number;
 }

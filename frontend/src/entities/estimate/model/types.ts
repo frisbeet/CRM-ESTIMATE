@@ -23,6 +23,10 @@ export interface Item {
   workers_count?: number;
   schedule_order?: number | null;
   is_milestone?: boolean;
+
+  coeff?: number;
+  note?: string;
+  is_percent_of_works?: boolean;
 }
 
 export interface EnrichedItem extends Item {
