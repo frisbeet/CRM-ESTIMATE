@@ -204,8 +204,6 @@ export function EstimateEditorView({
         onBack={onBack}
         onStatusChange={ops.handleStatusChange}
         onOpenSchedule={() => handleTabChange("schedule")}
-        onOpenSupply={() => handleTabChange("supply")}
-        onOpenTasks={() => handleTabChange("tasks")}
         onOpenProgress={() => handleTabChange("progress")}
         onOpenActs={() => handleTabChange("acts")}
         onImportExcel={handleImportExcelHere}

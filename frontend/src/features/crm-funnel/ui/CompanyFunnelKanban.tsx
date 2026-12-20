@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Project, ProjectStage } from "../../../types/estimate";
 import { useAuth } from "../../auth/model/AuthContext";
 import { crmApi } from "../api/crmApi";
@@ -41,6 +41,33 @@ export function CompanyFunnelKanban({
   const [modalProject, setModalProject] = useState<Project | null | undefined>(
     undefined,
   );
+
+  const boardRef = useRef<HTMLDivElement | null>(null);
+  const topScrollRef = useRef<HTMLDivElement | null>(null);
+  const isSyncingScroll = useRef(false);
+  const scrollUnlockTimer = useRef<number | null>(null);
+
+  const activeScroller = useRef<"top" | "board" | null>(null);
+
+  const lockScroller = (source: "top" | "board") => {
+    activeScroller.current = source;
+    if (scrollUnlockTimer.current) {
+      window.clearTimeout(scrollUnlockTimer.current);
+    }
+    scrollUnlockTimer.current = window.setTimeout(() => {
+      activeScroller.current = null;
+    }, 120);
+  };
+
+  const scrollBoard = (delta: number) => {
+    if (!boardRef.current) return;
+    lockScroller("board");
+    const targetLeft = Math.max(0, boardRef.current.scrollLeft + delta);
+    boardRef.current.scrollLeft = targetLeft;
+    if (topScrollRef.current) {
+      topScrollRef.current.scrollLeft = targetLeft;
+    }
+  };
 
   const [transitionState, setTransitionState] = useState<{
     project: Project;
@@ -243,7 +270,7 @@ export function CompanyFunnelKanban({
           gap: 10,
           flexWrap: "wrap",
           alignItems: "center",
-          marginBottom: 16,
+          marginBottom: 10,
           padding: "10px 14px",
           backgroundColor: "#f8fafc",
           borderRadius: 8,
@@ -300,16 +327,91 @@ export function CompanyFunnelKanban({
           placeholder="🔍 Поиск по объекту, клиенту..."
           style={{
             flex: 1,
-            minWidth: 200,
+            minWidth: 180,
             padding: "6px 10px",
             fontSize: 13,
             border: "1px solid #cbd5e1",
             borderRadius: 6,
           }}
         />
+
+        <div style={{ display: "flex", gap: 4 }}>
+          <button
+            type="button"
+            onClick={() => scrollBoard(-594)}
+            title="Прокрутить воронку влево"
+            style={{
+              padding: "5px 10px",
+              fontSize: 12,
+              fontWeight: 700,
+              backgroundColor: "#fff",
+              color: "#0f172a",
+              border: "1px solid #cbd5e1",
+              borderRadius: 6,
+              cursor: "pointer",
+            }}
+          >
+            ◀ Влево
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollBoard(594)}
+            title="Прокрутить воронку вправо"
+            style={{
+              padding: "5px 10px",
+              fontSize: 12,
+              fontWeight: 700,
+              backgroundColor: "#fff",
+              color: "#0f172a",
+              border: "1px solid #cbd5e1",
+              borderRadius: 6,
+              cursor: "pointer",
+            }}
+          >
+            Вправо ▶
+          </button>
+        </div>
       </div>
 
+      {/* Верхняя полоса горизонтальной прокрутки прямо над колонками */}
       <div
+        ref={topScrollRef}
+        onScroll={() => {
+          if (activeScroller.current === "board") return;
+          lockScroller("top");
+          if (boardRef.current && topScrollRef.current) {
+            boardRef.current.scrollLeft = topScrollRef.current.scrollLeft;
+          }
+        }}
+        style={{
+          overflowX: "auto",
+          overflowY: "hidden",
+          height: 14,
+          marginBottom: 8,
+          backgroundColor: "#f1f5f9",
+          borderRadius: 6,
+          border: "1px solid #e2e8f0",
+        }}
+      >
+        <div style={{ width: visibleStages.length * 297, height: 1 }} />
+      </div>
+
+      {/* Доска колонок (нижний скролл-бар скрыт классом .kanban-board-scroll) */}
+      <div
+        ref={boardRef}
+        className="kanban-board-scroll"
+        onScroll={() => {
+          if (activeScroller.current === "top") return;
+          lockScroller("board");
+          if (topScrollRef.current && boardRef.current) {
+            topScrollRef.current.scrollLeft = boardRef.current.scrollLeft;
+          }
+        }}
+        onWheel={(e) => {
+          if (e.shiftKey && boardRef.current) {
+            boardRef.current.scrollLeft += e.deltaY;
+          }
+        }}
         style={{
           display: "flex",
           gap: 12,
@@ -336,7 +438,7 @@ export function CompanyFunnelKanban({
                 border: "1px solid #cbd5e1",
                 display: "flex",
                 flexDirection: "column",
-                maxHeight: "76vh",
+                maxHeight: "74vh",
               }}
             >
               <div
@@ -346,6 +448,7 @@ export function CompanyFunnelKanban({
                   borderBottom: `2px solid ${stageMeta.color}`,
                   borderTopLeftRadius: 8,
                   borderTopRightRadius: 8,
+                  flexShrink: 0,
                 }}
               >
                 <div

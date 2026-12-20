@@ -76,3 +76,12 @@ body,
   padding: 0 !important;
   display: block !important;
 }
+
+.kanban-board-scroll {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / Edge */
+}
+
+.kanban-board-scroll::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}

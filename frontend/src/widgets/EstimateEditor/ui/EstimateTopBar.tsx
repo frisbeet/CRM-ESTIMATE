@@ -8,8 +8,6 @@ interface EstimateTopBarProps {
   onBack: () => void;
   onStatusChange: (nextStatus: "draft" | "in_progress") => void;
   onOpenSchedule: () => void;
-  onOpenSupply: () => void;
-  onOpenTasks: () => void;
   onOpenProgress: () => void;
   onOpenActs: () => void;
   onImportExcel: (file: File) => void;
@@ -24,8 +22,6 @@ export function EstimateTopBar({
   onBack,
   onStatusChange,
   onOpenSchedule,
-  onOpenSupply,
-  onOpenTasks,
   onOpenProgress,
   onOpenActs,
   onImportExcel,

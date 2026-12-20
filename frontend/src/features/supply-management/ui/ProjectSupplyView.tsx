@@ -19,9 +19,8 @@ export function ProjectSupplyView({
 }: ProjectSupplyViewProps) {
   const [rows, setRows] = useState<SupplyItemOverview[]>([]);
   const [loading, setLoading] = useState(false);
-  const [typeFilter, setTypeFilter] = useState<"ALL" | "MAT" | "MECH">("MAT");
   const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "DEFICIT" | "OVERRUN"
+    "ALL" | "DEFICIT" | "PURCHASED" | "OVERRUN"
   >("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [modalState, setModalState] = useState<{
@@ -45,19 +44,48 @@ export function ProjectSupplyView({
     loadOverview();
   }, [project.id]);
 
+  // Вычисляем честную экономию/перерасход по факту закупок для каждой строки
+  const enrichedRows = useMemo(() => {
+    return rows.map((r) => {
+      const planUnitPrice =
+        r.plan_qty > 0
+          ? Math.round((r.plan_total_cost / r.plan_qty) * 100) / 100
+          : 0;
+      const factUnitPrice =
+        r.delivered_qty > 0
+          ? Math.round((r.delivered_cost / r.delivered_qty) * 100) / 100
+          : 0;
+
+      const isPurchased = r.delivered_qty > 0 || r.delivered_cost > 0;
+      // Плановая стоимость за фактически купленное количество
+      const plannedForDelivered = isPurchased
+        ? Math.round(planUnitPrice * r.delivered_qty * 100) / 100
+        : 0;
+      // Положительное = экономия, отрицательное = перерасход
+      const realVariance = isPurchased
+        ? Math.round((plannedForDelivered - r.delivered_cost) * 100) / 100
+        : 0;
+
+      return {
+        ...r,
+        planUnitPrice,
+        factUnitPrice,
+        isPurchased,
+        realVariance,
+      };
+    });
+  }, [rows]);
+
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return rows.filter((r) => {
-      const t = (r.item_type || "").toLowerCase();
-      if (typeFilter === "MAT" && t !== "материал") return false;
-      if (typeFilter === "MECH" && t === "материал") return false;
-
+    return enrichedRows.filter((r) => {
       if (statusFilter === "DEFICIT" && r.delivered_qty >= r.plan_qty)
         return false;
+      if (statusFilter === "PURCHASED" && !r.isPurchased) return false;
       if (
         statusFilter === "OVERRUN" &&
         r.qty_variance >= 0 &&
-        r.budget_variance >= 0
+        r.realVariance >= 0
       ) {
         return false;
       }
@@ -65,13 +93,14 @@ export function ProjectSupplyView({
       if (
         q &&
         !r.description.toLowerCase().includes(q) &&
-        !r.parent_work_title.toLowerCase().includes(q)
+        !r.parent_work_title.toLowerCase().includes(q) &&
+        !r.section_name.toLowerCase().includes(q)
       ) {
         return false;
       }
       return true;
     });
-  }, [rows, typeFilter, statusFilter, searchQuery]);
+  }, [enrichedRows, statusFilter, searchQuery]);
 
   const summary = useMemo(() => {
     let planTotal = 0;
@@ -82,8 +111,8 @@ export function ProjectSupplyView({
     for (const r of filteredRows) {
       planTotal += r.plan_total_cost;
       deliveredTotal += r.delivered_cost;
-      netVariance += r.budget_variance;
-      if (r.qty_variance < 0 || r.budget_variance < 0) {
+      netVariance += r.realVariance;
+      if (r.qty_variance < 0 || r.realVariance < 0) {
         overrunItemsCount++;
       }
     }
@@ -97,7 +126,7 @@ export function ProjectSupplyView({
   }, [filteredRows]);
 
   return (
-    <div style={{ padding: 20 }}>
+    <div style={{ padding: 20, width: "100%", boxSizing: "border-box" }}>
       {/* Навигация */}
       <div
         style={{
@@ -168,13 +197,13 @@ export function ProjectSupplyView({
         }}
       >
         <h1 style={{ margin: "0 0 12px 0", fontSize: 21 }}>
-          🚚 Снабжение, склад и контроль перерасхода: {project.name}
+          🚚 Снабжение, закупки по чекам и контроль перерасхода: {project.name}
         </h1>
 
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
             gap: 12,
           }}
         >
@@ -203,7 +232,7 @@ export function ProjectSupplyView({
             }}
           >
             <div style={{ fontSize: 12, color: "#64748b" }}>
-              Завезено на объект (факт закупки):
+              Потрачено по чекам / накладным (факт):
             </div>
             <div style={{ fontSize: 18, fontWeight: 700, color: "#2563eb" }}>
               {formatMoney(summary.deliveredTotal)}
@@ -219,24 +248,30 @@ export function ProjectSupplyView({
             }}
           >
             <div style={{ fontSize: 12, color: "#64748b" }}>
-              Финансовый итог (Экономия / Перерасход):
+              Отклонение по купленным позициям (Экономия / Перерасход):
             </div>
             <div
               style={{
                 fontSize: 18,
                 fontWeight: 700,
-                color: summary.netVariance >= 0 ? "#16a34a" : "#dc2626",
+                color:
+                  summary.deliveredTotal === 0
+                    ? "#64748b"
+                    : summary.netVariance >= 0
+                      ? "#16a34a"
+                      : "#dc2626",
               }}
             >
-              {summary.netVariance >= 0
-                ? `+${formatMoney(summary.netVariance)} (Экономия)`
-                : `${formatMoney(summary.netVariance)} (Перерасход)`}
+              {summary.deliveredTotal === 0
+                ? "Закупки ещё не внесены"
+                : summary.netVariance >= 0
+                  ? `+${formatMoney(summary.netVariance)} (Экономия)`
+                  : `${formatMoney(summary.netVariance)} (Перерасход)`}
             </div>
           </div>
         </div>
       </div>
-
-      {/* Панель фильтров */}
+      {/* Панель фильтров (единый список без деления на материалы/механизмы) */}
       <div
         style={{
           display: "flex",
@@ -251,29 +286,9 @@ export function ProjectSupplyView({
           borderRadius: 8,
         }}
       >
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {[
-            { id: "MAT", label: "📦 Материалы" },
-            { id: "MECH", label: "🚜 Механизмы и прочее" },
-            { id: "ALL", label: "📋 Все ресурсы" },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTypeFilter(t.id as "ALL" | "MAT" | "MECH")}
-              style={{
-                padding: "6px 12px",
-                fontSize: 13,
-                fontWeight: typeFilter === t.id ? 700 : 500,
-                backgroundColor: typeFilter === t.id ? "#2563eb" : "#f1f5f9",
-                color: typeFilter === t.id ? "#fff" : "#334155",
-                border: "none",
-                borderRadius: 6,
-                cursor: "pointer",
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div style={{ fontSize: 13, color: "#475569" }}>
+          Всего позиций в ведомости: <strong>{filteredRows.length}</strong> •
+          Вносите чеки и УПД через кнопку <strong>«📦 Приход по чеку»</strong>
         </div>
 
         <div
@@ -287,7 +302,9 @@ export function ProjectSupplyView({
           <select
             value={statusFilter}
             onChange={(e) =>
-              setStatusFilter(e.target.value as "ALL" | "DEFICIT" | "OVERRUN")
+              setStatusFilter(
+                e.target.value as "ALL" | "DEFICIT" | "PURCHASED" | "OVERRUN",
+              )
             }
             style={{
               padding: "6px 10px",
@@ -297,16 +314,17 @@ export function ProjectSupplyView({
               backgroundColor: "#fff",
             }}
           >
-            <option value="ALL">Все статусы</option>
-            <option value="DEFICIT">⏳ Недопоставка (нужно завезти)</option>
-            <option value="OVERRUN">⚠ Только перерасход / удорожание</option>
+            <option value="ALL">Все позиции</option>
+            <option value="DEFICIT">⏳ Осталось закупить / завезти</option>
+            <option value="PURCHASED">✅ Уже есть приход по чекам</option>
+            <option value="OVERRUN">⚠ Перерасход / удорожание</option>
           </select>
 
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="🔍 Поиск материала или работы..."
+            placeholder="🔍 Поиск позиции или работы..."
             style={{
               width: 240,
               padding: "6px 10px",
@@ -318,7 +336,7 @@ export function ProjectSupplyView({
         </div>
       </div>
 
-      {/* Таблица снабжения */}
+      {/* Единая таблица снабжения (План из сметы ↔ Факт по чекам) */}
       <div
         style={{
           backgroundColor: "#fff",
@@ -348,46 +366,41 @@ export function ProjectSupplyView({
                   color: "#475569",
                 }}
               >
-                <th style={{ padding: "8px 10px", width: 50 }}>№</th>
-                <th style={{ padding: "8px 10px" }}>Ресурс / Работа</th>
-                <th style={{ padding: "8px 10px", width: 100 }}>Срок (Гант)</th>
-                <th
-                  style={{ padding: "8px 10px", width: 95, textAlign: "right" }}
-                >
-                  План
-                </th>
-                <th
-                  style={{ padding: "8px 10px", width: 95, textAlign: "right" }}
-                >
-                  Заказано
+                <th style={{ padding: "8px 10px", width: 55 }}>№</th>
+                <th style={{ padding: "8px 10px", minWidth: 240 }}>
+                  Ресурс / Позиция сметы
                 </th>
                 <th
                   style={{
                     padding: "8px 10px",
-                    width: 100,
+                    width: 170,
                     textAlign: "right",
                   }}
                 >
-                  Поставлено
+                  План (Смета)
                 </th>
                 <th
                   style={{
                     padding: "8px 10px",
-                    width: 100,
+                    width: 175,
                     textAlign: "right",
                   }}
                 >
-                  Расход
-                </th>
-                <th
-                  style={{ padding: "8px 10px", width: 95, textAlign: "right" }}
-                >
-                  Остаток
+                  Факт (Приход по чеку)
                 </th>
                 <th
                   style={{
                     padding: "8px 10px",
-                    width: 135,
+                    width: 95,
+                    textAlign: "right",
+                  }}
+                >
+                  Расход / Ост.
+                </th>
+                <th
+                  style={{
+                    padding: "8px 10px",
+                    width: 145,
                     textAlign: "right",
                   }}
                 >
@@ -396,7 +409,7 @@ export function ProjectSupplyView({
                 <th
                   style={{
                     padding: "8px 10px",
-                    width: 175,
+                    width: 195,
                     textAlign: "right",
                   }}
                 >
@@ -407,8 +420,7 @@ export function ProjectSupplyView({
             <tbody>
               {filteredRows.map((r) => {
                 const isQtyOverrun = r.qty_variance < 0;
-                const isBudgetOverrun = r.budget_variance < 0;
-                const isStockNegative = r.stock_balance_qty < 0;
+                const isBudgetOverrun = r.realVariance < 0;
 
                 return (
                   <tr
@@ -429,96 +441,97 @@ export function ProjectSupplyView({
                       </div>
                       <div style={{ fontSize: 11, color: "#64748b" }}>
                         {r.section_name} • Работа: {r.parent_work_title}
+                        {r.work_start_date
+                          ? ` • Срок: ${r.work_start_date}`
+                          : ""}
                       </div>
                     </td>
 
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>
-                      {r.work_start_date || (
-                        <span style={{ color: "#94a3b8" }}>не задан</span>
+                    {/* План: кол-во × плановая цена = плановый бюджет */}
+                    <td
+                      style={{
+                        padding: "8px 10px",
+                        textAlign: "right",
+                        color: "#334155",
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, color: "#0f172a" }}>
+                        {formatMoney(r.plan_total_cost)}
+                      </div>
+                      <div style={{ fontSize: 11, color: "#64748b" }}>
+                        {r.plan_qty} {r.unit} × {formatMoney(r.planUnitPrice)}
+                      </div>
+                    </td>
+
+                    {/* Факт закупки по чекам */}
+                    <td
+                      style={{
+                        padding: "8px 10px",
+                        textAlign: "right",
+                      }}
+                    >
+                      {r.isPurchased ? (
+                        <>
+                          <div style={{ fontWeight: 700, color: "#1d4ed8" }}>
+                            {formatMoney(r.delivered_cost)}
+                          </div>
+                          <div style={{ fontSize: 11, color: "#475569" }}>
+                            {r.delivered_qty} {r.unit} ×{" "}
+                            {formatMoney(r.factUnitPrice)}
+                          </div>
+                        </>
+                      ) : (
+                        <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                          {r.ordered_qty > 0
+                            ? `Заказано: ${r.ordered_qty} ${r.unit}`
+                            : "Не закупалось"}
+                        </div>
                       )}
                     </td>
 
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        textAlign: "right",
-                        color: "#475569",
-                      }}
-                    >
-                      {r.plan_qty} {r.unit}
-                    </td>
-
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        textAlign: "right",
-                        color: "#0369a1",
-                      }}
-                    >
-                      {r.ordered_qty} {r.unit}
-                    </td>
-
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        textAlign: "right",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {r.delivered_qty} {r.unit}
-                    </td>
-
+                    {/* Расход и остаток на складе */}
                     <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                      <div style={{ fontSize: 12, color: "#334155" }}>
+                        Расх: <strong>{r.consumed_qty}</strong> {r.unit}
+                      </div>
                       <div
                         style={{
-                          fontWeight: 600,
-                          color: isQtyOverrun ? "#dc2626" : "#0f172a",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color:
+                            r.stock_balance_qty < 0
+                              ? "#dc2626"
+                              : r.stock_balance_qty > 0
+                                ? "#16a34a"
+                                : "#64748b",
                         }}
                       >
-                        {r.consumed_qty} {r.unit}
+                        Ост: {r.stock_balance_qty} {r.unit}
                       </div>
-                      {isQtyOverrun && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            color: "#b91c1c",
-                            backgroundColor: "#fee2e2",
-                            padding: "1px 4px",
-                            borderRadius: 3,
-                          }}
-                        >
-                          ПЕРЕРАСХОД
-                        </span>
-                      )}
                     </td>
 
+                    {/* Честная экономия или перерасход */}
                     <td
                       style={{
                         padding: "8px 10px",
                         textAlign: "right",
                         fontWeight: 700,
-                        color: isStockNegative
-                          ? "#dc2626"
-                          : r.stock_balance_qty > 0
+                        color: !r.isPurchased
+                          ? "#94a3b8"
+                          : r.realVariance >= 0
                             ? "#16a34a"
-                            : "#64748b",
+                            : "#dc2626",
                       }}
                     >
-                      {r.stock_balance_qty} {r.unit}
-                    </td>
-
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        textAlign: "right",
-                        fontWeight: 700,
-                        color: r.budget_variance >= 0 ? "#16a34a" : "#dc2626",
-                      }}
-                    >
-                      {r.budget_variance >= 0
-                        ? `+${formatMoney(r.budget_variance)}`
-                        : formatMoney(r.budget_variance)}
+                      {!r.isPurchased ? (
+                        <span style={{ fontWeight: 400, fontSize: 12 }}>
+                          Ожидает закупки
+                        </span>
+                      ) : r.realVariance >= 0 ? (
+                        `+${formatMoney(r.realVariance)}`
+                      ) : (
+                        formatMoney(r.realVariance)
+                      )}
                     </td>
 
                     <td style={{ padding: "8px 10px", textAlign: "right" }}>
@@ -545,19 +558,19 @@ export function ProjectSupplyView({
                           onClick={() =>
                             setModalState({ item: r, mode: "delivery" })
                           }
-                          title="Оприходовать поставку на объект (УПД)"
+                          title="Внести приход по чеку или накладной (УПД)"
                           style={{
-                            padding: "4px 7px",
+                            padding: "4px 8px",
                             fontSize: 12,
-                            fontWeight: 600,
+                            fontWeight: 700,
                             backgroundColor: "#dcfce7",
                             color: "#166534",
-                            border: "1px solid #bbf7d0",
+                            border: "1px solid #86efac",
                             borderRadius: 4,
                             cursor: "pointer",
                           }}
                         >
-                          📦 Приход
+                          📦 Приход по чеку
                         </button>
 
                         <button
@@ -575,7 +588,7 @@ export function ProjectSupplyView({
                             cursor: "pointer",
                           }}
                         >
-                          📊 Расход
+                          📊
                         </button>
                       </div>
                     </td>
