@@ -1,6 +1,5 @@
 import type { Contractor } from "../../../types/estimate";
 import { formatMoney } from "../../../utils/estimateCalculations";
-import type { ProgressCategoryTab } from "../model/progressItemsOrder";
 
 interface ProgressStats {
   totalCostPlan: number;
@@ -9,24 +8,15 @@ interface ProgressStats {
   totalClientDone: number;
   overallPercent: number;
   overrunCount: number;
-}
-
-interface TabCounts {
-  works: number;
-  materials: number;
-  machinery_overhead: number;
-  all: number;
+  worksCount: number;
 }
 
 interface ProgressSummaryHeaderProps {
   projectName: string;
   stats: ProgressStats;
-  activeTab: ProgressCategoryTab;
-  tabCounts: TabCounts;
   contractors: Contractor[];
   selectedContractorId: string;
   searchQuery: string;
-  onTabChange: (tab: ProgressCategoryTab) => void;
   onContractorChange: (id: string) => void;
   onSearchChange: (q: string) => void;
   onBackToProjects: () => void;
@@ -36,29 +26,14 @@ interface ProgressSummaryHeaderProps {
 export function ProgressSummaryHeader({
   projectName,
   stats,
-  activeTab,
-  tabCounts,
   contractors,
   selectedContractorId,
   searchQuery,
-  onTabChange,
   onContractorChange,
   onSearchChange,
   onBackToProjects,
   onBackToEstimate,
 }: ProgressSummaryHeaderProps) {
-  const tabs: Array<{ id: ProgressCategoryTab; label: string; count: number }> =
-    [
-      { id: "works", label: "🔨 Работы", count: tabCounts.works },
-      { id: "materials", label: "📦 Материалы", count: tabCounts.materials },
-      {
-        id: "machinery_overhead",
-        label: "🚜 Механизмы и накладные",
-        count: tabCounts.machinery_overhead,
-      },
-      { id: "all", label: "📋 Все позиции", count: tabCounts.all },
-    ];
-
   return (
     <>
       <div
@@ -113,12 +88,12 @@ export function ProgressSummaryHeader({
               borderRadius: 6,
             }}
           >
-            ⚠ Обнаружен перерасход по позициям: {stats.overrunCount} шт.
+            ⚠ Превышение планового объёма по работам: {stats.overrunCount} шт.
           </div>
         )}
       </div>
 
-      {/* Сводная карточка прогресса */}
+      {/* Сводная карточка прогресса работ */}
       <div
         style={{
           padding: 18,
@@ -140,11 +115,11 @@ export function ProgressSummaryHeader({
         >
           <div>
             <h1 style={{ margin: "0 0 4px 0", fontSize: 22 }}>
-              📊 Выполнение: {projectName}
+              📊 Выполнение работ: {projectName}
             </h1>
             <div style={{ fontSize: 14, color: "#475569" }}>
-              Раздельный учёт выполнения работ, расхода материалов, механизмов и
-              накладных
+              Поэтапный учёт выполненных объёмов по строительным работам (всего
+              работ: {stats.worksCount})
             </div>
           </div>
 
@@ -190,7 +165,7 @@ export function ProgressSummaryHeader({
               color: "#1e293b",
             }}
           >
-            <span>Прогресс по выбранной вкладке</span>
+            <span>Общий прогресс выполнения работ</span>
             <span
               style={{
                 color: stats.overallPercent > 100 ? "#dc2626" : "#1e293b",
@@ -223,54 +198,6 @@ export function ProgressSummaryHeader({
             />
           </div>
         </div>
-      </div>
-
-      {/* Вкладки категорий прогресса */}
-      <div
-        style={{
-          display: "flex",
-          gap: 8,
-          flexWrap: "wrap",
-          marginBottom: 14,
-        }}
-      >
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-              style={{
-                padding: "9px 16px",
-                fontSize: 14,
-                fontWeight: isActive ? 700 : 500,
-                color: isActive ? "#fff" : "#334155",
-                backgroundColor: isActive ? "#2563eb" : "#fff",
-                border: isActive ? "1px solid #2563eb" : "1px solid #cbd5e1",
-                borderRadius: 8,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-              }}
-            >
-              <span>{tab.label}</span>
-              <span
-                style={{
-                  padding: "1px 7px",
-                  fontSize: 12,
-                  borderRadius: 999,
-                  backgroundColor: isActive
-                    ? "rgba(255,255,255,0.2)"
-                    : "#f1f5f9",
-                  color: isActive ? "#fff" : "#475569",
-                }}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
       </div>
 
       {/* Фильтры по подрядчику и поиску */}
@@ -314,7 +241,7 @@ export function ProgressSummaryHeader({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="🔍 Поиск по наименованию..."
+          placeholder="🔍 Поиск по наименованию работы..."
           style={{
             flex: 1,
             padding: "7px 12px",

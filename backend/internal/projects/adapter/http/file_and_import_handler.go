@@ -43,7 +43,7 @@ func (h *ProjectHandler) UploadProjectFiles(c *gin.Context) {
 		category = "other"
 	}
 
-	versionStatus := strings.TrimSpace(c.PostForm("version_status"))
+		versionStatus := strings.TrimSpace(c.PostForm("version_status"))
 	if versionStatus == "" {
 		versionStatus = "draft"
 	}
@@ -170,7 +170,13 @@ func (h *ProjectHandler) ImportExcelIntoExistingProject(c *gin.Context) {
 		return
 	}
 
-	if err := h.repo.ImportSectionsIntoProject(c.Request.Context(), projectID, parsedProject.Sections); err != nil {
+	if err := h.repo.ImportSectionsIntoProject(
+		c.Request.Context(),
+		projectID,
+		parsedProject.Sections,
+		parsedProject.WorkCoeff,
+		parsedProject.MaterialCoeff,
+	); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

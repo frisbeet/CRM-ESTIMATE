@@ -31,6 +31,11 @@ type Item struct {
 	WorkersCount  int     `json:"workers_count"`
 	ScheduleOrder *int    `json:"schedule_order"`
 	IsMilestone   bool    `json:"is_milestone"`
+
+	Coeff            float64 `json:"coeff"`
+	Note             string  `json:"note"`
+	IsPercentOfWorks bool    `json:"is_percent_of_works"`
+
 }
 
 type ItemDependency struct {

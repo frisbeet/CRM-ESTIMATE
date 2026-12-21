@@ -44,7 +44,6 @@ export function CompanyFunnelKanban({
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   const topScrollRef = useRef<HTMLDivElement | null>(null);
-  const isSyncingScroll = useRef(false);
   const scrollUnlockTimer = useRef<number | null>(null);
 
   const activeScroller = useRef<"top" | "board" | null>(null);

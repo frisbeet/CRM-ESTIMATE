@@ -103,4 +103,9 @@ func (h *ProjectHandler) RegisterRoutes(router *gin.Engine) {
 	router.PUT("/users/:id", h.UpdateUser)
 	router.GET("/tasks/my", h.ListMyTasks)
 	router.PUT("/files/:fileId/status", h.UpdateProjectFileStatus)
+
+		// Дефектовка / Смета 2007
+	router.PUT("/projects/:id/coeffs", h.UpdateProjectCoeffs)
+	router.PUT("/items/:id/defectovka", h.UpdateItemDefectovka)
+
 }

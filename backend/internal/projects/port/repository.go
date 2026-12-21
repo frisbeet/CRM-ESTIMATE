@@ -114,7 +114,8 @@ type ProjectRepository interface {
 	ListProjectFiles(ctx context.Context, projectID uuid.UUID) ([]*domain.ProjectFile, error)
 	GetProjectFileByID(ctx context.Context, fileID uuid.UUID) (*domain.ProjectFile, error)
 	DeleteProjectFile(ctx context.Context, fileID uuid.UUID) error
-	ImportSectionsIntoProject(ctx context.Context, projectID uuid.UUID, sections []*domain.Section) error
+	ImportSectionsIntoProject(ctx context.Context, projectID uuid.UUID, sections []*domain.Section, workCoeff, materialCoeff float64) error
+
 	// Пользователи, авторизация и персональные задачи
 	EnsureDefaultAdmin(ctx context.Context, passwordHash string) error
 	GetUserByLogin(ctx context.Context, login string) (*domain.User, error)
@@ -124,6 +125,10 @@ type ProjectRepository interface {
 	UpdateUser(ctx context.Context, u *domain.User) error
 	ListMyTasks(ctx context.Context, userID uuid.UUID, fullName string) ([]*domain.MyTaskItem, error)
 	UpdateProjectFileStatus(ctx context.Context, fileID uuid.UUID, versionStatus string) error
+
+    // Дефектовка / Смета 2007: глобальные коэффициенты проекта и параметры строки
+	UpdateProjectCoeffs(ctx context.Context, projectID uuid.UUID, workCoeff, materialCoeff float64) error
+	UpdateItemDefectovka(ctx context.Context, itemID uuid.UUID, coeff float64, note string, isPercentOfWorks bool) error
 
 }
 

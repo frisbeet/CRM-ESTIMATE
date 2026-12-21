@@ -16,8 +16,8 @@ import { ProjectActsView } from "../../../features/acts-ks/ui/ProjectActsView";
 import { ProjectSupplyView } from "../../../features/supply-management/ui/ProjectSupplyView";
 import { ProjectTasksBoard } from "../../../features/crm-funnel/ui/ProjectTasksBoard";
 import { ProjectFilesBlock } from "../../../features/crm-funnel/ui/ProjectFilesBlock";
+import { ProjectCrmModal } from "../../../features/crm-funnel/ui/ProjectCrmModal";
 import { DefectovkaView } from "./DefectovkaView";
-import { EstimateCrmRibbon } from "./EstimateCrmRibbon";
 import { ItemActionModal } from "./ItemActionModal";
 
 interface EstimateEditorViewProps {
@@ -36,6 +36,7 @@ export function EstimateEditorView({
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [isFilesModalOpen, setIsFilesModalOpen] = useState(false);
+  const [isCardModalOpen, setIsCardModalOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<"cards" | "defectovka">(
     "defectovka",
   );
@@ -193,9 +194,8 @@ export function EstimateEditorView({
       />
     );
   }
-
   return (
-    <div style={{ padding: 20 }}>
+    <div style={{ padding: 20, width: "100%", boxSizing: "border-box" }}>
       <EstimateTopBar
         projectId={project.id}
         projectName={project.name}
@@ -205,62 +205,12 @@ export function EstimateEditorView({
         onStatusChange={ops.handleStatusChange}
         onOpenSchedule={() => handleTabChange("schedule")}
         onOpenProgress={() => handleTabChange("progress")}
+        onOpenSupply={() => handleTabChange("supply")}
         onOpenActs={() => handleTabChange("acts")}
+        onOpenCard={() => setIsCardModalOpen(true)}
         onImportExcel={handleImportExcelHere}
         onOpenFiles={() => setIsFilesModalOpen(true)}
       />
-
-      <EstimateCrmRibbon
-        project={project}
-        onProjectReload={async () => {
-          const fresh = await estimateApi.getProjectById(project.id);
-          onProjectChange(fresh);
-        }}
-        onOpenTasks={() => setActiveTab("tasks")}
-        onOpenSupply={() => setActiveTab("supply")}
-      />
-
-      {(project.manager_commission_amount || 0) +
-        (project.referral_commission_amount || 0) >
-        0 && (
-        <div
-          style={{
-            padding: "10px 14px",
-            marginBottom: 14,
-            backgroundColor: "#fffbeb",
-            border: "1px solid #fde68a",
-            borderRadius: 8,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            fontSize: 13,
-            color: "#92400e",
-          }}
-        >
-          <span>
-            💰 <strong>Агентские расходы по объекту:</strong> Комиссия менеджера
-            — {(project.manager_commission_amount || 0).toLocaleString("ru-RU")}{" "}
-            ₽ | За привод клиента
-            {project.referral_partner_name
-              ? ` (${project.referral_partner_name})`
-              : ""}{" "}
-            —{" "}
-            {(project.referral_commission_amount || 0).toLocaleString("ru-RU")}{" "}
-            ₽
-          </span>
-          <span style={{ fontWeight: 700, color: "#15803d" }}>
-            Чистая прибыль объекта с учётом комиссий:{" "}
-            {(
-              grandMargin -
-              ((project.manager_commission_amount || 0) +
-                (project.referral_commission_amount || 0))
-            ).toLocaleString("ru-RU")}{" "}
-            ₽
-          </span>
-        </div>
-      )}
 
       {error && (
         <div
@@ -363,6 +313,7 @@ export function EstimateEditorView({
           </span>
         </div>
       )}
+
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <button
           type="button"
@@ -379,7 +330,7 @@ export function EstimateEditorView({
             cursor: "pointer",
           }}
         >
-          📊 Дефектовка / Смета 2007 (Таблица + 5 ведомостей)
+          📊 Дефектовка (Таблица + 5 ведомостей)
         </button>
         <button
           type="button"
@@ -594,6 +545,16 @@ export function EstimateEditorView({
         initialTab={itemActionState?.tab || "task"}
         onClose={() => setItemActionState(null)}
         onSuccess={() => {}}
+      />
+
+      <ProjectCrmModal
+        isOpen={isCardModalOpen}
+        project={project}
+        onClose={() => setIsCardModalOpen(false)}
+        onSaved={async () => {
+          const fresh = await estimateApi.getProjectById(project.id);
+          onProjectChange(fresh);
+        }}
       />
 
       {isFilesModalOpen && (

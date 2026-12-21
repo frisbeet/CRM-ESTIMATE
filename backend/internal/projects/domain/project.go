@@ -44,6 +44,10 @@ type Project struct {
 	WarrantyMonths    int     `json:"warranty_months"`
 	WarrantyEndDate   *string `json:"warranty_end_date"`
 	StageNote         string  `json:"stage_note"`
+
+	WorkCoeff     float64 `json:"work_coeff"`
+	MaterialCoeff float64 `json:"material_coeff"`
+
 }
 
 func NewProjectFromFile(fileName string) *Project {

@@ -86,12 +86,21 @@ func (r *PostgresProjectRepository) ImportSectionsIntoProject(
 	ctx context.Context,
 	projectID uuid.UUID,
 	sections []*domain.Section,
+	workCoeff, materialCoeff float64,
 ) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
+
+	if workCoeff > 0 && materialCoeff > 0 {
+		_, _ = tx.Exec(ctx, `
+			UPDATE projects
+			SET work_coeff = $1, material_coeff = $2
+			WHERE id = $3
+		`, workCoeff, materialCoeff, projectID)
+	}
 
 	var maxSecPos int
 	_ = tx.QueryRow(ctx, `SELECT COALESCE(MAX(position), -1) FROM sections WHERE project_id = $1`, projectID).Scan(&maxSecPos)
@@ -114,19 +123,22 @@ func (r *PostgresProjectRepository) ImportSectionsIntoProject(
 				it.ID = uuid.New()
 			}
 			it.SectionID = sec.ID
+			coeff := it.Coeff
+			if coeff == 0 {
+				coeff = 1.0
+			}
 
 			_, err := tx.Exec(ctx, `
 				INSERT INTO items (
 					id, section_id, parent_id, type, description, unit,
 					quantity, unit_price, total_cost, cost_unit_price, cost_total,
-					contractor_id, position
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+					contractor_id, coeff, note, is_percent_of_works, position
+				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 			`,
 				it.ID, it.SectionID, it.ParentID, it.Type, it.Description, it.Unit,
 				it.Quantity, it.UnitPrice, it.TotalCost, it.CostUnitPrice, it.CostTotal,
-				it.ContractorID, iIdx,
+				it.ContractorID, coeff, it.Note, it.IsPercentOfWorks, iIdx,
 			)
-
 			if err != nil {
 				return err
 			}
@@ -157,7 +169,5 @@ func (r *PostgresProjectRepository) ImportSectionsIntoProject(
 	}
 
 	_, _ = tx.Exec(ctx, `UPDATE projects SET updated_at = now() WHERE id = $1`, projectID)
-	return tx.Commit(ctx)	
+	return tx.Commit(ctx)
 }
-
-

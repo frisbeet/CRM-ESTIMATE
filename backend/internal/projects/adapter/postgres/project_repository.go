@@ -70,6 +70,12 @@ func (r *PostgresProjectRepository) SaveSectionsAndItems(
 	}
 	defer tx.Rollback(ctx)
 
+	if project.WorkCoeff > 0 && project.MaterialCoeff > 0 {
+		_, _ = tx.Exec(ctx, `
+			UPDATE projects SET work_coeff = $1, material_coeff = $2 WHERE id = $3
+		`, project.WorkCoeff, project.MaterialCoeff, project.ID)
+	}
+
 	sectionRows := make([][]interface{}, 0)
 	for secIdx, s := range project.Sections {
 		sectionRows = append(sectionRows, []interface{}{
@@ -95,6 +101,10 @@ func (r *PostgresProjectRepository) SaveSectionsAndItems(
 	itemRows := make([][]interface{}, 0)
 	for _, s := range project.Sections {
 		for itemIdx, i := range s.Items {
+			coeff := i.Coeff
+			if coeff == 0 {
+				coeff = 1.0
+			}
 			itemRows = append(itemRows, []interface{}{
 				i.ID,
 				s.ID,
@@ -108,6 +118,9 @@ func (r *PostgresProjectRepository) SaveSectionsAndItems(
 				i.UnitPrice,
 				i.LaborCost,
 				i.TotalCost,
+				coeff,
+				i.Note,
+				i.IsPercentOfWorks,
 				itemIdx,
 			})
 		}
@@ -130,6 +143,9 @@ func (r *PostgresProjectRepository) SaveSectionsAndItems(
 				"unit_price",
 				"labor_cost",
 				"total_cost",
+				"coeff",
+				"note",
+				"is_percent_of_works",
 				"position",
 			},
 			pgx.CopyFromRows(itemRows),
@@ -152,7 +168,8 @@ const projectSelectColumns = `
 	COALESCE(manager_commission_percent, 0), COALESCE(manager_commission_amount, 0),
 	COALESCE(referral_partner_name, ''), COALESCE(referral_commission_percent, 0), COALESCE(referral_commission_amount, 0),
 	to_char(warranty_start_date, 'YYYY-MM-DD'), COALESCE(warranty_months, 12),
-	to_char(warranty_end_date, 'YYYY-MM-DD'), COALESCE(stage_note, '')
+	to_char(warranty_end_date, 'YYYY-MM-DD'), COALESCE(stage_note, ''),
+	COALESCE(work_coeff, 1.7), COALESCE(material_coeff, 1.07)
 `
 
 func scanProjectRow(row pgx.Row, p *domain.Project) error {
@@ -164,8 +181,10 @@ func scanProjectRow(row pgx.Row, p *domain.Project) error {
 		&p.ManagerCommissionPercent, &p.ManagerCommissionAmount,
 		&p.ReferralPartnerName, &p.ReferralCommissionPercent, &p.ReferralCommissionAmount,
 		&p.WarrantyStartDate, &p.WarrantyMonths, &p.WarrantyEndDate, &p.StageNote,
+		&p.WorkCoeff, &p.MaterialCoeff,
 	)
 }
+
 
 func (r *PostgresProjectRepository) ListProjects(ctx context.Context) ([]*domain.Project, error) {
 	// Автоматически закрываем объекты на гарантии, если срок гарантии истёк
@@ -251,12 +270,16 @@ func (r *PostgresProjectRepository) GetProjectByID(
 		       i.duration_days,
 		       i.workers_count,
 		       i.schedule_order,
-		       i.is_milestone
+		       i.is_milestone,
+		       COALESCE(i.coeff, 1.0),
+		       COALESCE(i.note, ''),
+		       COALESCE(i.is_percent_of_works, FALSE)
 		FROM items i
 		JOIN sections s ON i.section_id = s.id
 		WHERE s.project_id = $1
 		ORDER BY i.position ASC, i.id ASC
 	`, id)
+
 	if err != nil {
 		return nil, err
 	}
@@ -287,6 +310,9 @@ func (r *PostgresProjectRepository) GetProjectByID(
 			&item.WorkersCount,
 			&item.ScheduleOrder,
 			&item.IsMilestone,
+			&item.Coeff,
+			&item.Note,
+			&item.IsPercentOfWorks,
 		); err != nil {
 			return nil, err
 		}

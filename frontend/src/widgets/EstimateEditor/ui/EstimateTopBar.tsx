@@ -9,7 +9,9 @@ interface EstimateTopBarProps {
   onStatusChange: (nextStatus: "draft" | "in_progress") => void;
   onOpenSchedule: () => void;
   onOpenProgress: () => void;
+  onOpenSupply: () => void;
   onOpenActs: () => void;
+  onOpenCard: () => void;
   onImportExcel: (file: File) => void;
   onOpenFiles: () => void;
 }
@@ -23,7 +25,9 @@ export function EstimateTopBar({
   onStatusChange,
   onOpenSchedule,
   onOpenProgress,
+  onOpenSupply,
   onOpenActs,
+  onOpenCard,
   onImportExcel,
   onOpenFiles,
 }: EstimateTopBarProps) {
@@ -56,7 +60,7 @@ export function EstimateTopBar({
           display: "flex",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: 10,
+          gap: 8,
         }}
       >
         <div
@@ -97,8 +101,8 @@ export function EstimateTopBar({
           onClick={onOpenSchedule}
           title="Открыть календарный график работ (диаграмму Ганта)"
           style={{
-            padding: "8px 14px",
-            fontSize: 14,
+            padding: "8px 12px",
+            fontSize: 13,
             fontWeight: 600,
             color: "#0f172a",
             backgroundColor: "#e0f2fe",
@@ -109,6 +113,7 @@ export function EstimateTopBar({
         >
           📅 График работ
         </button>
+
         <button
           disabled={!isInWork}
           onClick={onOpenProgress}
@@ -118,8 +123,8 @@ export function EstimateTopBar({
               : "Переведите смету в статус «В работе», чтобы фиксировать прогресс"
           }
           style={{
-            padding: "8px 14px",
-            fontSize: 14,
+            padding: "8px 12px",
+            fontSize: 13,
             fontWeight: 600,
             color: "#fff",
             backgroundColor: isInWork ? "#2563eb" : "#94a3b8",
@@ -128,7 +133,29 @@ export function EstimateTopBar({
             cursor: isInWork ? "pointer" : "not-allowed",
           }}
         >
-          📊 Прогресс выполнения
+          📊 Прогресс
+        </button>
+
+        <button
+          disabled={!isInWork}
+          onClick={onOpenSupply}
+          title={
+            isInWork
+              ? "Закупки по чекам, накладные и контроль перерасхода"
+              : "Переведите смету в статус «В работе», чтобы работать со снабжением"
+          }
+          style={{
+            padding: "8px 12px",
+            fontSize: 13,
+            fontWeight: 600,
+            color: isInWork ? "#0369a1" : "#fff",
+            backgroundColor: isInWork ? "#f0f9ff" : "#94a3b8",
+            border: isInWork ? "1px solid #bae6fd" : "none",
+            borderRadius: 6,
+            cursor: isInWork ? "pointer" : "not-allowed",
+          }}
+        >
+          🚚 Снабжение
         </button>
 
         <button
@@ -140,8 +167,8 @@ export function EstimateTopBar({
               : "Переведите смету в статус «В работе», чтобы формировать акты"
           }
           style={{
-            padding: "8px 14px",
-            fontSize: 14,
+            padding: "8px 12px",
+            fontSize: 13,
             fontWeight: 600,
             color: isInWork ? "#1e3a8a" : "#fff",
             backgroundColor: isInWork ? "#dbeafe" : "#94a3b8",
@@ -152,12 +179,30 @@ export function EstimateTopBar({
         >
           📄 Акты КС-2 / 3
         </button>
+
+        <button
+          onClick={onOpenCard}
+          title="Карточка клиента, адрес объекта и команда исполнителей"
+          style={{
+            padding: "8px 11px",
+            fontSize: 13,
+            fontWeight: 600,
+            color: "#334155",
+            backgroundColor: "#f8fafc",
+            border: "1px solid #cbd5e1",
+            borderRadius: 6,
+            cursor: "pointer",
+          }}
+        >
+          📋 Карточка
+        </button>
+
         <button
           onClick={onOpenFiles}
           title="Чертежи, фото замеров, дизайн-проект и документы объекта"
           style={{
-            padding: "8px 12px",
-            fontSize: 14,
+            padding: "8px 11px",
+            fontSize: 13,
             fontWeight: 600,
             color: "#334155",
             backgroundColor: "#f1f5f9",
@@ -173,8 +218,8 @@ export function EstimateTopBar({
           <label
             title="Загрузить разделы и позиции из файла Excel в этот проект"
             style={{
-              padding: "8px 12px",
-              fontSize: 14,
+              padding: "8px 11px",
+              fontSize: 13,
               fontWeight: 600,
               color: "#065f46",
               backgroundColor: "#d1fae5",
@@ -201,8 +246,8 @@ export function EstimateTopBar({
           href={estimateApi.getExportUrl(projectId)}
           download={projectName}
           style={{
-            padding: "8px 14px",
-            fontSize: 14,
+            padding: "8px 13px",
+            fontSize: 13,
             fontWeight: 600,
             color: "#fff",
             backgroundColor: "#16a34a",

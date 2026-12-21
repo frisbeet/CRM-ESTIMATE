@@ -175,7 +175,7 @@ export function DefectovkaView({
   };
   return (
     <div>
-      {/* Верхняя панель управления «Смета 2007»: коэффициенты и матрица итогов 3×3 */}
+      {/* Верхняя панель управления коэффициенты и матрица итогов 3×3 */}
       <div
         style={{
           display: "grid",
@@ -197,7 +197,7 @@ export function DefectovkaView({
               marginBottom: 8,
             }}
           >
-            ⚙️ Коэффициенты наценки (Смета 2007)
+            ⚙️ Коэффициенты наценки
           </div>
           <div
             style={{
