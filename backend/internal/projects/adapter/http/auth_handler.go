@@ -262,3 +262,16 @@ func (h *ProjectHandler) ListMyTasks(c *gin.Context) {
 	c.JSON(http.StatusOK, list)
 }
 
+func (h *ProjectHandler) DeleteUser(c *gin.Context) {
+	id, ok := parseUUID(c, "id", "invalid user id")
+	if !ok {
+		return
+	}
+	if err := h.repo.DeleteUser(c.Request.Context(), id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+

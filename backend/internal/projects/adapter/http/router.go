@@ -108,4 +108,7 @@ func (h *ProjectHandler) RegisterRoutes(router *gin.Engine) {
 	router.PUT("/projects/:id/coeffs", h.UpdateProjectCoeffs)
 	router.PUT("/items/:id/defectovka", h.UpdateItemDefectovka)
 
+	router.DELETE("/users/:id", h.DeleteUser)
+
+
 }

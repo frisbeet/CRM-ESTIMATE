@@ -129,6 +129,8 @@ type ProjectRepository interface {
     // Дефектовка / Смета 2007: глобальные коэффициенты проекта и параметры строки
 	UpdateProjectCoeffs(ctx context.Context, projectID uuid.UUID, workCoeff, materialCoeff float64) error
 	UpdateItemDefectovka(ctx context.Context, itemID uuid.UUID, coeff float64, note string, isPercentOfWorks bool) error
+	DeleteUser(ctx context.Context, id uuid.UUID) error
+
 
 }
 

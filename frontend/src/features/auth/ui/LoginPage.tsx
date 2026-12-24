@@ -1,9 +1,37 @@
 import { useState } from "react";
 import { useAuth } from "../model/AuthContext";
 
+const SAVED_LOGINS_KEY = "crm_saved_logins";
+
+function getSavedLogins(): string[] {
+  try {
+    const raw = localStorage.getItem(SAVED_LOGINS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as string[]) : [];
+    return parsed.length > 0 ? parsed : ["admin"];
+  } catch {
+    return ["admin"];
+  }
+}
+
+function saveLoginToHistory(loginValue: string): string[] {
+  const clean = loginValue.trim();
+  if (!clean) return getSavedLogins();
+  const current = getSavedLogins().filter((item) => item !== clean);
+  const updated = [clean, ...current].slice(0, 15);
+  try {
+    localStorage.setItem(SAVED_LOGINS_KEY, JSON.stringify(updated));
+  } catch {
+    // Игнорируем ошибку localStorage
+  }
+  return updated;
+}
+
 export function LoginPage() {
   const { loginUser } = useAuth();
-  const [login, setLogin] = useState("admin");
+  const [savedLogins, setSavedLogins] = useState<string[]>(() =>
+    getSavedLogins(),
+  );
+  const [login, setLogin] = useState(() => getSavedLogins()[0] || "admin");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,6 +43,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await loginUser(login, password);
+      setSavedLogins(saveLoginToHistory(login));
     } catch (err: any) {
       setError(err?.message || "Ошибка входа в систему");
     } finally {
@@ -85,9 +114,12 @@ export function LoginPage() {
             <input
               required
               autoFocus
+              name="username"
+              autoComplete="username"
+              list="saved-logins-list"
               value={login}
               onChange={(e) => setLogin(e.target.value)}
-              placeholder="Например: admin"
+              placeholder="Введите или выберите логин"
               style={{
                 width: "100%",
                 boxSizing: "border-box",
@@ -97,6 +129,11 @@ export function LoginPage() {
                 fontSize: 14,
               }}
             />
+            <datalist id="saved-logins-list">
+              {savedLogins.map((item) => (
+                <option key={item} value={item} />
+              ))}
+            </datalist>
           </div>
 
           <div style={{ marginBottom: 18 }}>
@@ -120,6 +157,8 @@ export function LoginPage() {
             >
               <input
                 required
+                name="password"
+                autoComplete="current-password"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

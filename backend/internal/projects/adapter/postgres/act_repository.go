@@ -405,3 +405,9 @@ func (r *PostgresProjectRepository) DeleteAct(ctx context.Context, actID uuid.UU
 	_, err := r.pool.Exec(ctx, `DELETE FROM acts WHERE id = $1`, actID)
 	return err
 }
+
+func (r *PostgresProjectRepository) DeleteUser(ctx context.Context, id uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, `DELETE FROM users WHERE id = $1 AND login <> 'admin'`, id)
+	return err
+}
+

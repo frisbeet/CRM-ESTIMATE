@@ -81,4 +81,12 @@ export const authApi = {
     }).then((r) =>
       handleResponse<MyTaskItem[]>(r, "Ошибка загрузки личных задач"),
     ),
+
+  deleteUser: (userId: string) =>
+    fetch(`${API_URL}/users/${userId}`, {
+      method: "DELETE",
+      headers: { ...authHeaders() },
+    }).then((r) =>
+      handleResponse<{ ok: boolean }>(r, "Не удалось удалить сотрудника"),
+    ),
 };

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Project, ProjectStage } from "../../../types/estimate";
 import {
   CRM_STAGES,
@@ -20,6 +20,23 @@ interface StageTransitionModalProps {
   }) => Promise<void>;
 }
 
+function addMonthsToDateStr(dateStr: string, months: number): string {
+  const base = dateStr ? new Date(dateStr) : new Date();
+  if (Number.isNaN(base.getTime())) return "";
+  const copy = new Date(base);
+  copy.setMonth(copy.getMonth() + months);
+  return copy.toISOString().slice(0, 10);
+}
+
+function diffMonthsBetween(startStr: string, endStr: string): number {
+  const s = new Date(startStr);
+  const e = new Date(endStr);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 12;
+  const months =
+    (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
+  return Math.max(1, months);
+}
+
 export function StageTransitionModal({
   project,
   direction,
@@ -28,18 +45,51 @@ export function StageTransitionModal({
   onConfirm,
 }: StageTransitionModalProps) {
   const currentMeta = getStageMeta(project.stage);
+  const isClosingWarranty =
+    project.stage === "warranty" && direction === "forward";
+
   const [targetStage, setTargetStage] =
     useState<ProjectStage>(initialTargetStage);
   const [comment, setComment] = useState(
-    direction === "forward" ? currentMeta.quickOutcomes[0] || "" : "",
+    isClosingWarranty
+      ? "Гарантийный срок истёк, претензий и замечаний от заказчика нет"
+      : direction === "forward"
+        ? currentMeta.quickOutcomes[0] || ""
+        : "",
   );
-  const [warrantyStart, setWarrantyStart] = useState(
-    new Date().toISOString().slice(0, 10),
+
+  const initialStart =
+    (project as any).warranty_start_date?.slice(0, 10) ||
+    (project as any).warranty_start?.slice(0, 10) ||
+    new Date().toISOString().slice(0, 10);
+
+  const [warrantyStart, setWarrantyStart] = useState(initialStart);
+  const [warrantyMode, setWarrantyMode] = useState<
+    "1y" | "3y" | "5y" | "custom"
+  >(
+    project.warranty_months === 36
+      ? "3y"
+      : project.warranty_months === 60
+        ? "5y"
+        : "1y",
   );
-  const [warrantyMonths, setWarrantyMonths] = useState(
-    project.warranty_months || 12,
+  const [customEndDate, setCustomEndDate] = useState(() =>
+    addMonthsToDateStr(initialStart, project.warranty_months || 12),
   );
+
   const [submitting, setSubmitting] = useState(false);
+
+  const computedWarrantyMonths = useMemo(() => {
+    if (warrantyMode === "1y") return 12;
+    if (warrantyMode === "3y") return 36;
+    if (warrantyMode === "5y") return 60;
+    return diffMonthsBetween(warrantyStart, customEndDate);
+  }, [warrantyMode, warrantyStart, customEndDate]);
+
+  const computedWarrantyEnd = useMemo(() => {
+    if (warrantyMode === "custom") return customEndDate;
+    return addMonthsToDateStr(warrantyStart, computedWarrantyMonths);
+  }, [warrantyMode, customEndDate, warrantyStart, computedWarrantyMonths]);
 
   const availableStages =
     direction === "forward"
@@ -51,18 +101,34 @@ export function StageTransitionModal({
       alert("При возврате на доработку обязательно укажите комментарий / ТЗ");
       return;
     }
+    if ((isClosingWarranty || targetStage === "closed") && !comment.trim()) {
+      alert("При завершении гарантии укажите итоговый комментарий");
+      return;
+    }
     setSubmitting(true);
     try {
+      const finalComment =
+        targetStage === "warranty" && warrantyMode === "custom"
+          ? `${comment.trim()}${comment.trim() ? " | " : ""}Срок гарантии до ${customEndDate}`
+          : comment.trim();
+
       await onConfirm({
         targetStage,
-        comment: comment.trim(),
+        comment: finalComment,
         warrantyStart: targetStage === "warranty" ? warrantyStart : undefined,
-        warrantyMonths: targetStage === "warranty" ? warrantyMonths : undefined,
+        warrantyMonths:
+          targetStage === "warranty" ? computedWarrantyMonths : undefined,
       });
     } finally {
       setSubmitting(false);
     }
   };
+
+  const warrantyClosePresets = [
+    "Гарантийный срок истёк, претензий и замечаний от заказчика нет",
+    "Гарантийный выезд выполнен, замечания устранены, акт подписан",
+    "Досрочное завершение гарантийных обязательств по соглашению сторон",
+  ];
 
   return (
     <div
@@ -80,7 +146,7 @@ export function StageTransitionModal({
       <div
         style={{
           width: "100%",
-          maxWidth: 540,
+          maxWidth: 560,
           maxHeight: "90vh",
           overflowY: "auto",
           backgroundColor: "#fff",
@@ -89,9 +155,11 @@ export function StageTransitionModal({
         }}
       >
         <h3 style={{ marginTop: 0, fontSize: 17 }}>
-          {direction === "forward"
-            ? `➡️ Переход: «${getStageMeta(targetStage).title}»`
-            : `↩ Возврат на доработку`}
+          {isClosingWarranty
+            ? "🛡️ Завершение гарантии и закрытие объекта"
+            : direction === "forward"
+              ? `➡️ Переход: «${getStageMeta(targetStage).title}»`
+              : `↩ Возврат на доработку`}
         </h3>
 
         <div style={{ marginBottom: 12 }}>
@@ -123,24 +191,25 @@ export function StageTransitionModal({
           </select>
         </div>
 
-        {direction === "forward" && currentMeta.quickOutcomes.length > 0 && (
+        {isClosingWarranty ? (
           <div style={{ marginBottom: 12 }}>
             <div style={{ fontSize: 12, color: "#475569", marginBottom: 6 }}>
-              Быстрый итог текущего этапа:
+              Основание закрытия гарантии:
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {currentMeta.quickOutcomes.map((preset) => (
+            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              {warrantyClosePresets.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setComment(preset)}
                   style={{
-                    padding: "4px 9px",
+                    textAlign: "left",
+                    padding: "6px 10px",
                     fontSize: 12,
                     borderRadius: 5,
                     border: "1px solid #cbd5e1",
-                    backgroundColor: comment === preset ? "#dbeafe" : "#f8fafc",
-                    color: "#1e3a8a",
+                    backgroundColor: comment === preset ? "#dcfce7" : "#f8fafc",
+                    color: "#14532d",
                     cursor: "pointer",
                   }}
                 >
@@ -149,70 +218,174 @@ export function StageTransitionModal({
               ))}
             </div>
           </div>
+        ) : (
+          direction === "forward" &&
+          currentMeta.quickOutcomes.length > 0 && (
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: "#475569", marginBottom: 6 }}>
+                Быстрый итог текущего этапа:
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {currentMeta.quickOutcomes.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setComment(preset)}
+                    style={{
+                      padding: "4px 9px",
+                      fontSize: 12,
+                      borderRadius: 5,
+                      border: "1px solid #cbd5e1",
+                      backgroundColor:
+                        comment === preset ? "#dbeafe" : "#f8fafc",
+                      color: "#1e3a8a",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
         )}
 
         {targetStage === "warranty" && (
           <div
             style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 10,
               marginBottom: 12,
-              padding: 10,
+              padding: 12,
               backgroundColor: "#eef2ff",
-              borderRadius: 6,
+              border: "1px solid #c7d2fe",
+              borderRadius: 8,
             }}
           >
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: 12,
-                  color: "#3730a3",
-                  marginBottom: 4,
-                }}
-              >
-                Дата сдачи (старт гарантии)
-              </label>
-              <input
-                type="date"
-                value={warrantyStart}
-                onChange={(e) => setWarrantyStart(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: 6,
-                  borderRadius: 5,
-                  border: "1px solid #cbd5e1",
-                }}
-              />
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                color: "#312e81",
+                marginBottom: 8,
+              }}
+            >
+              🛡️ Параметры гарантийного обслуживания
             </div>
 
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: 12,
-                  color: "#3730a3",
-                  marginBottom: 4,
-                }}
-              >
-                Срок гарантии (мес.)
-              </label>
-              <select
-                value={warrantyMonths}
-                onChange={(e) => setWarrantyMonths(Number(e.target.value))}
-                style={{
-                  width: "100%",
-                  padding: 6,
-                  borderRadius: 5,
-                  border: "1px solid #cbd5e1",
-                }}
-              >
-                <option value={12}>12 мес. (1 год)</option>
-                <option value={24}>24 мес. (2 года)</option>
-                <option value={36}>36 мес. (3 года)</option>
-                <option value={60}>60 мес. (5 лет)</option>
-              </select>
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ fontSize: 12, color: "#3730a3", marginBottom: 5 }}>
+                Выберите срок гарантии:
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {[
+                  { id: "1y", label: "1 год (12 мес.)" },
+                  { id: "3y", label: "3 года (36 мес.)" },
+                  { id: "5y", label: "5 лет (60 мес.)" },
+                  { id: "custom", label: "📅 Произвольная дата" },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      const mode = opt.id as "1y" | "3y" | "5y" | "custom";
+                      setWarrantyMode(mode);
+                      if (mode === "1y")
+                        setCustomEndDate(addMonthsToDateStr(warrantyStart, 12));
+                      if (mode === "3y")
+                        setCustomEndDate(addMonthsToDateStr(warrantyStart, 36));
+                      if (mode === "5y")
+                        setCustomEndDate(addMonthsToDateStr(warrantyStart, 60));
+                    }}
+                    style={{
+                      padding: "6px 10px",
+                      fontSize: 12,
+                      fontWeight: warrantyMode === opt.id ? 700 : 500,
+                      borderRadius: 6,
+                      border: "1px solid #818cf8",
+                      backgroundColor:
+                        warrantyMode === opt.id ? "#4338ca" : "#fff",
+                      color: warrantyMode === opt.id ? "#fff" : "#312e81",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 10,
+              }}
+            >
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: 12,
+                    color: "#3730a3",
+                    marginBottom: 4,
+                  }}
+                >
+                  Дата начала гарантии:
+                </label>
+                <input
+                  type="date"
+                  value={warrantyStart}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setWarrantyStart(nextStart);
+                    if (warrantyMode === "1y")
+                      setCustomEndDate(addMonthsToDateStr(nextStart, 12));
+                    if (warrantyMode === "3y")
+                      setCustomEndDate(addMonthsToDateStr(nextStart, 36));
+                    if (warrantyMode === "5y")
+                      setCustomEndDate(addMonthsToDateStr(nextStart, 60));
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: 6,
+                    borderRadius: 5,
+                    border: "1px solid #cbd5e1",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: 12,
+                    color: "#3730a3",
+                    marginBottom: 4,
+                  }}
+                >
+                  Дата окончания гарантии:
+                </label>
+                <input
+                  type="date"
+                  value={computedWarrantyEnd}
+                  disabled={warrantyMode !== "custom"}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: 6,
+                    borderRadius: 5,
+                    border: "1px solid #cbd5e1",
+                    backgroundColor:
+                      warrantyMode === "custom" ? "#fff" : "#e0e7ff",
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{ fontSize: 12, color: "#3730a3", marginTop: 8 }}>
+              Итоговый срок:{" "}
+              <strong>
+                {computedWarrantyMonths} мес. (до {computedWarrantyEnd})
+              </strong>
             </div>
           </div>
         )}
@@ -226,18 +399,22 @@ export function StageTransitionModal({
               marginBottom: 4,
             }}
           >
-            {direction === "forward"
-              ? "Комментарий / итог этапа для следующего участника:"
-              : "Причина возврата / ТЗ на доработку *:"}
+            {isClosingWarranty
+              ? "Комментарий о завершении гарантии *:"
+              : direction === "forward"
+                ? "Комментарий / итог этапа для следующего участника:"
+                : "Причина возврата / ТЗ на доработку *:"}
           </label>
           <textarea
             rows={3}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder={
-              direction === "forward"
-                ? "Например: Замер выполнен, высотные отметки и фото приложены"
-                : "Например: Удешевить смету на 15%, заменить керамогранит и светильники"
+              isClosingWarranty
+                ? "Опишите результаты проверки объекта по окончании гарантии..."
+                : direction === "forward"
+                  ? "Например: Замер выполнен, высотные отметки и фото приложены"
+                  : "Например: Удешевить смету на 15%, заменить керамогранит и светильники"
             }
             style={{
               width: "100%",
@@ -276,7 +453,11 @@ export function StageTransitionModal({
               padding: "7px 16px",
               fontWeight: 600,
               color: "#fff",
-              backgroundColor: direction === "forward" ? "#16a34a" : "#ea580c",
+              backgroundColor: isClosingWarranty
+                ? "#0f172a"
+                : direction === "forward"
+                  ? "#16a34a"
+                  : "#ea580c",
               border: "none",
               borderRadius: 6,
               cursor: "pointer",
@@ -284,9 +465,11 @@ export function StageTransitionModal({
           >
             {submitting
               ? "Сохраняем..."
-              : direction === "forward"
-                ? "✅ Перевести на этап"
-                : "↩ Вернуть на доработку"}
+              : isClosingWarranty
+                ? "🛡️ Завершить гарантию"
+                : direction === "forward"
+                  ? "✅ Перевести на этап"
+                  : "↩ Вернуть на доработку"}
           </button>
         </div>
       </div>
